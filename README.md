@@ -99,6 +99,8 @@ Nunca apuntan a la MySQL real (usan SQLite en memoria):
 
 ```bash
 DJANGO_SETTINGS_MODULE=matriculas_lsp.settings_test .venv/bin/python manage.py test app -v 1
+# Pruebas del botón de clonación (Node.js, sin dependencias adicionales):
+node --test app/tests_js/clonar_anio.test.cjs
 ```
 
 Cubren: modelo/permisos de usuario, decoradores de rol, helpers de RUT/fecha,

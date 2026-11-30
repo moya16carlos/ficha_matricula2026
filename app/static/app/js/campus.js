@@ -74,6 +74,69 @@
     if (event.target.name !== 'curso') coursePicker.elements.curso.value = '';
     coursePicker.requestSubmit();
   });
+  const cloneForm = document.getElementById('form-clonar-anio');
+  if (cloneForm) {
+    const button = document.getElementById('btn-clonar-anio');
+    const result = document.getElementById('clone-result');
+    const spinner = document.getElementById('spinner');
+    const label = document.getElementById('btn-text');
+    function showCloneResult(message, type, warnings = []) {
+      result.classList.remove('hidden');
+      result.setAttribute('role', type === 'error' ? 'alert' : 'status');
+      result.classList.add('campus-message');
+      for (const name of ['error', 'success', 'warning']) result.classList.toggle(name, name === type);
+      result.textContent = message;
+      warnings.forEach(warning => {
+        const paragraph = document.createElement('p');
+        paragraph.textContent = warning;
+        result.append(paragraph);
+      });
+    }
+    cloneForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (button.disabled || !cloneForm.reportValidity()) return;
+      const field = name => cloneForm.elements.namedItem(name);
+      const source = Number(field('source_year').value);
+      const target = Number(field('target_year').value);
+      if (source === target) {
+        showCloneResult('El año origen y el destino deben ser distintos.', 'error');
+        return;
+      }
+      if (field('overwrite').checked && !confirm(`¿Sobrescribir las matrículas que ya existen en ${target} con los datos de ${source}?`)) return;
+      const payload = { source_year: source, target_year: target };
+      for (const name of ['only_activos', 'promote_courses', 'overwrite', 'auto_create_courses']) payload[name] = field(name).checked;
+      for (const name of ['snapshot_name', 'placeholder_level', 'graduate_level']) payload[name] = field(name).value.trim() || null;
+      button.disabled = true;
+      spinner.classList.remove('hidden');
+      label.textContent = 'Clonando…';
+      showCloneResult(`Clonando ${source} → ${target}…`, 'warning');
+      try {
+        const response = await fetch(cloneForm.action, {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': field('csrfmiddlewaretoken').value },
+          body: JSON.stringify(payload),
+        });
+        if (response.redirected) throw new Error('La sesión venció o no tienes permiso. Inicia sesión como administrador y vuelve a intentarlo.');
+        const data = await response.json().catch(() => null);
+        if (!response.ok || !data || data.ok !== true) {
+          throw new Error(data?.error || `No se pudo clonar (HTTP ${response.status}). Recarga la página; si persiste, revisa el registro del servidor.`);
+        }
+        const total = data.created + data.updated;
+        showCloneResult(`${source} → ${target}. Creadas: ${data.created}. Actualizadas: ${data.updated}. Omitidas: ${data.skipped}.`, total ? 'success' : 'warning', data.warnings || []);
+        if (!total) {
+          const help = document.createElement('p');
+          help.textContent = 'Sin cambios: comprueba las matrículas del año origen y los filtros. Si ya existen en destino, se conservan salvo que actives «Sobrescribir si ya existen». Si faltan cursos, activa «Crear cursos destino que falten» en Opciones avanzadas.';
+          result.append(help);
+        }
+      } catch (error) {
+        showCloneResult(error.message || 'No se pudo conectar con el servidor. Vuelve a intentarlo.', 'error');
+      } finally {
+        button.disabled = false;
+        spinner.classList.add('hidden');
+        label.textContent = 'Clonar año';
+      }
+    });
+  }
   document.querySelectorAll('form[data-campus-wizard]').forEach(form => {
     form.querySelectorAll('[required]').forEach(control => {
       const label = control.labels?.[0];
