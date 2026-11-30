@@ -160,7 +160,7 @@ class Curso(models.Model):
         ('4° Medio', '4° Medio'),
     ]
 
-    nivel = models.CharField(max_length=20, choices=NIVEL_CHOICES)
+    nivel = models.CharField(max_length=100, verbose_name="Nombre del curso o grupo")
     letra = models.CharField(max_length=2, blank=True, null=True, help_text="Ej: A, B, C")
     anio = models.PositiveIntegerField(default=2025, help_text="Año académico (ej: 2025)")
 
@@ -171,7 +171,7 @@ class Curso(models.Model):
         ordering = ['anio', 'nivel', 'letra']
 
     def __str__(self):
-        return f"{self.nivel} {self.letra or ''} ({self.anio})".strip()
+        return f"{self.nivel}{' ' + self.letra if self.letra else ''} ({self.anio})"
 
 def validar_estado_escolar(obj, bloquear=False):
     if getattr(obj, '_registrando_movimiento', False):

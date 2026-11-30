@@ -513,8 +513,8 @@ def import_datos_panel(request):
                         _apply_import_fields(obj, safe, ())
                     elif ds == 'cursos':
                         nivel = _norm(row.get('nivel'))
-                        if nivel not in dict(Curso.NIVEL_CHOICES) and nivel not in (NIVEL_POR_ASIGNAR, NIVEL_EGRESADOS):
-                            raise ValueError('Nivel de curso inválido.')
+                        candidato = Curso(nivel=nivel, letra=_norm(row.get('letra')) or None, anio=anio)
+                        candidato.full_clean(validate_unique=False)
                         obj, is_new = Curso.objects.get_or_create(
                             nivel=nivel, letra=_norm(row.get('letra')) or None, anio=anio,
                         )

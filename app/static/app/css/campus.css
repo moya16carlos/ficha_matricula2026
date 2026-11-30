@@ -26,3 +26,17 @@
 @media(max-height:800px){.campus-sidebar{padding-top:20px}.campus-sidebar .campus-help{display:none}.campus-sidebar-bottom{padding-top:10px}.campus-year{margin:20px 0 13px}.campus-nav{margin-bottom:9px}.campus-nav a{min-height:41px;padding:10px 12px}.campus-nav-caption{margin:8px 0 7px}}
 
 #historial-escolar{overflow-wrap:anywhere}
+
+/* Cursos y grupos: creación y consulta en el panel de configuración. */
+.campus-course-create{padding:22px;background:var(--campus-canvas);border:1px solid var(--campus-line);border-radius:14px;margin-bottom:28px}
+.campus-course-create h3{font-size:17px;font-weight:700}.campus-course-help{color:var(--campus-muted);font-size:13px;margin:6px 0 20px}
+.campus-course-fields{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:18px}
+.campus-course-fields label,.campus-course-toolbar label{display:block;font-weight:600;font-size:13px;margin-bottom:7px}
+.campus-course-fields input,.campus-course-toolbar :is(input,select){display:block;width:100%;min-height:44px;border:1px solid var(--campus-line);padding:10px 12px;background:white}
+.campus-course-fields small{display:block;color:var(--campus-muted);font-size:12px;margin-top:7px}.campus-course-create .errorlist{color:#a32936;font-size:13px;margin:7px 0}
+.campus-course-footer{display:flex;align-items:center;gap:22px;justify-content:space-between;margin-top:22px}.campus-course-footer p{max-width:520px;font-size:12px;color:var(--campus-muted)}.campus-course-footer button{flex-shrink:0}
+.campus-course-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,220px);gap:18px;margin-bottom:18px}
+.campus-course-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.campus-course-pagination{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-top:18px;font-size:12px;color:var(--campus-muted)}
+@media(max-width:1100px){.campus-course-fields{grid-template-columns:1fr 1fr}.campus-course-name{grid-column:1/-1}.campus-course-footer{align-items:flex-start;flex-direction:column}}
+@media(max-width:500px){.campus-course-create{padding:16px}.campus-course-fields,.campus-course-toolbar{grid-template-columns:1fr}.campus-course-footer .campus-btn{width:100%}}
+.campus-course-actions .danger{color:#a32936;border-color:#eccbd0}

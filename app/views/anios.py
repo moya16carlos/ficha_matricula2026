@@ -82,6 +82,8 @@ def _fmt_basica(n): return f"{n}° Básico"
 def _fmt_media(n): return f"{n}° Medio"
 
 def next_nivel(nivel):
+    if nivel not in ['Prekinder', 'Kinder'] + BASICA_NIVELES + MEDIA_NIVELES:
+        return None
     if nivel == 'Prekinder':
         return 'Kinder'
     if nivel == 'Kinder':

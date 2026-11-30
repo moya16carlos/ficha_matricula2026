@@ -107,3 +107,22 @@ class ConfiguracionSistemaForm(forms.ModelForm):
                 'class': 'h-4 w-4 text-indigo-600 rounded'
             })
         }
+
+class CursoForm(forms.ModelForm):
+    anio = forms.IntegerField(label='Año académico', min_value=2000, max_value=2100)
+
+    class Meta:
+        model = Curso
+        fields = ['nivel', 'letra', 'anio']
+        labels = {'nivel': 'Nombre del curso o grupo', 'letra': 'Letra o sección (opcional)'}
+        widgets = {
+            'nivel': forms.TextInput(attrs={'list': 'nombres-cursos', 'placeholder': 'Ej.: 1° Básico, Retirado o Pruebas'}),
+            'letra': forms.TextInput(attrs={'placeholder': 'Ej.: A o B'}),
+        }
+
+    def clean_nivel(self):
+        nombre = ' '.join(self.cleaned_data['nivel'].split())
+        return next((nivel for nivel, _ in Curso.NIVEL_CHOICES if nivel.casefold() == nombre.casefold()), nombre)
+
+    def clean_letra(self):
+        return (self.cleaned_data['letra'] or '').upper() or None

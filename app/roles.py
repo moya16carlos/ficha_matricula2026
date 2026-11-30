@@ -139,10 +139,9 @@ def filtro_q_por_niveles_permitidos(user, field='nivel', action='view'):
         return Q()
     levels = niveles_permitidos_por_usuario(user, action=action)
     if not levels:
-        # Q imposible (truco para “none” sin depender de pk)
-        return Q(**{f'{field}__in': ['__NO_PERM__']})
+        return Q(pk__in=[])
     query = Q(**{f'{field}__in': levels})
     if has_perm_on_nivel(user, action, BASICA) and has_perm_on_nivel(user, action, MEDIA):
-        query |= Q(**{f'{field}__in': ['Sin asignar', 'Por Asignar', 'Egresados']})
+        query |= ~Q(**{f'{field}__in': BASICA_LEVELS + MEDIA_LEVELS})
         query |= Q(**{f'{field}__isnull': True})
     return query

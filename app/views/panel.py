@@ -1,6 +1,8 @@
 """Panel de configuración (matrícula, firmas, cursos, años, toggles)."""
 from ._common import *  # noqa: F401,F403
 from django.db.models.deletion import ProtectedError
+from django.urls import reverse
+from app.forms import CursoForm
 
 
 @login_required
@@ -57,6 +59,7 @@ def panel_config_documentos(request):
 
     # ===== Configuración del Sistema =====
     cfg_s, _ = ConfiguracionSistema.objects.get_or_create(pk=1, defaults={})
+    form_curso = CursoForm(initial={'anio': cfg_m.anio}, auto_id='curso_%s')
 
     # ===== Manejo de POST (acciones del panel) =====
     if request.method == 'POST':
@@ -130,29 +133,18 @@ def panel_config_documentos(request):
 
         # --- Crear un curso ---
         if form_type == 'curso_create':
-            nivel = request.POST.get('nivel', '').strip()
-            letra = request.POST.get('letra', '').strip()
-            anio = request.POST.get('anio', '').strip()
-
-            if not nivel or not anio:
-                messages.error(request, "Debe indicar al menos el nivel y el año del curso.")
-                return redirect('panel_config_documentos')
-
-            try:
-                anio_int = int(anio)
-                curso, created = Curso.objects.get_or_create(
-                    nivel=nivel,
-                    letra=letra or None,
-                    anio=anio_int
-                )
-                if created:
-                    messages.success(request, f"Curso {nivel} {letra or ''} ({anio_int}) creado correctamente.")
+            form_curso = CursoForm(request.POST, auto_id='curso_%s')
+            if form_curso.is_valid():
+                curso = form_curso.instance
+                existentes = Curso.objects.filter(nivel__iexact=curso.nivel, anio=curso.anio)
+                existentes = existentes.filter(letra__iexact=curso.letra) if curso.letra else existentes.filter(Q(letra__isnull=True) | Q(letra=''))
+                if existentes.exists():
+                    form_curso.add_error(None, 'Ya existe ese curso o grupo con la misma letra y año.')
                 else:
-                    messages.info(request, f"El curso {nivel} {letra or ''} ({anio_int}) ya existía.")
-            except ValueError:
-                messages.error(request, "El año ingresado no es válido.")
-
-            return redirect('panel_config_documentos')
+                    form_curso.save()
+                    messages.success(request, f'Curso o grupo {curso} creado correctamente.')
+                    return redirect(reverse('panel_config_documentos') + '#c05')
+            messages.error(request, 'Revisa los campos del curso o grupo.')
 
         # --- Eliminar un curso ---
         if form_type == 'curso_delete':
@@ -172,7 +164,7 @@ def panel_config_documentos(request):
                     messages.error(request, "El curso seleccionado no existe.")
             else:
                 messages.error(request, "ID de curso inválido.")
-            return redirect('panel_config_documentos')
+            return redirect(reverse('panel_config_documentos') + '#c05')
 
         # =========================
         #  ACADEMIC YEAR - NUEVO
@@ -311,6 +303,11 @@ def panel_config_documentos(request):
 
         # Cursos (gestión de cursos)
         'cursos': cursos,
+        'form_curso': form_curso,
+        'nombres_cursos': list(dict.fromkeys(
+            [nivel for nivel, _ in Curso.NIVEL_CHOICES] +
+            list(cursos.values_list('nivel', flat=True)) + ['Retirado', 'Pruebas']
+        )),
 
         # Formularios
         'form_m': form_m,

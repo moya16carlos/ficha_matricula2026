@@ -64,6 +64,15 @@ CSS antes de construir Docker:
 npx tailwindcss -i tailwind.input.css -o app/static/app/css/tailwind.css --minify
 ```
 
+En **Configuración → Año y cursos → Cursos y grupos** puedes crear nombres
+libres de hasta 100 caracteres (por ejemplo, Retirado o Pruebas), con letra
+opcional. El año debe estar visible para consultar su nómina. Crear un grupo
+«Retirado» no registra un retiro: ese movimiento se hace desde la ficha.
+Los grupos personalizados requieren permisos sobre Básica y Media para los
+usuarios que no son administradores. La promoción al clonar se aplica solo a
+los niveles escolares de las sugerencias; para copiar grupos conserva la opción
+«Promover curso automáticamente» desmarcada.
+
 Estructura principal:
 
 | Ruta | Rol |

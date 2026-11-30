@@ -1,6 +1,7 @@
 """Vistas de generación de PDF (ficha individual, listado por curso, preview)."""
 from ._common import *  # noqa: F401,F403
 from io import BytesIO
+from xml.sax.saxutils import escape
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -132,7 +133,7 @@ def imprimir_estudiante(request, rut):
     def make_info_table(pairs, col_widths=(170, 340)):
         data = [
             [Paragraph(str(k), label_style),
-             Paragraph('N/A' if v in [None, ''] else str(v), value_style)]
+             Paragraph(escape('N/A' if v in [None, ''] else str(v)), value_style)]
             for k, v in pairs
         ]
         t = Table(data, colWidths=list(col_widths), hAlign='LEFT')
@@ -178,7 +179,7 @@ def imprimir_estudiante(request, rut):
             if curso_view.nivel != NIVEL_POR_ASIGNAR else f"Por Asignar ({anio_view})"
         )
         elements.append(Paragraph(
-            sub_txt.strip(),
+            escape(sub_txt.strip()),
             ParagraphStyle('st', parent=styles['Heading3'], alignment=1, fontSize=11, spaceAfter=6)
         ))
     else:
@@ -418,7 +419,7 @@ def imprimir_estudiantes_por_curso(request, curso_id):
     def make_info_table(pairs, col_widths=(170, 340)):
         data = [
             [Paragraph(str(k), label_style),
-             Paragraph('N/A' if v in [None, ''] else str(v), value_style)]
+             Paragraph(escape('N/A' if v in [None, ''] else str(v)), value_style)]
             for k, v in pairs
         ]
         t = Table(data, colWidths=list(col_widths), hAlign='LEFT', spaceAfter=8)
@@ -466,7 +467,7 @@ def imprimir_estudiantes_por_curso(request, curso_id):
         elements.append(header_tbl)
 
         title = Paragraph(
-            f"{titulo_matricula} - {curso.nivel} {curso.letra or ''} ({anio_view})",
+            escape(f"{titulo_matricula} - {curso.nivel} {curso.letra or ''} ({anio_view})"),
             ParagraphStyle('t', parent=styles['Heading1'], alignment=1, fontSize=13, spaceAfter=6)
         )
         elements.append(title)

@@ -248,8 +248,13 @@
       [...nav.children].forEach((button,i) => button.setAttribute('aria-current',i===index?'page':'false'));
     }
     groups.forEach(([label],i) => {const button=makeButton(label,'');button.addEventListener('click',()=>showGroup(i));nav.append(button);});
-    const requested = groups.findIndex(([,ids]) => ids.includes(location.hash.slice(1)));
+    const courseErrors = document.getElementById('errores-curso');
+    const requested = groups.findIndex(([,ids]) => ids.includes(courseErrors ? 'c05' : location.hash.slice(1)));
     showGroup(requested >= 0 ? requested : selected);
+    courseErrors?.focus();
+    const courseForm = document.getElementById('form-crear-curso');
+    const messages = document.querySelector('.campus-messages');
+    if (courseForm && messages && location.hash === '#c05') courseForm.before(messages);
     settings.querySelectorAll('a[href^="#c"]').forEach(anchor => anchor.addEventListener('click',() => {
       const index = groups.findIndex(([,ids])=>ids.includes(anchor.hash.slice(1)));if(index>=0)showGroup(index);
     }));

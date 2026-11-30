@@ -306,94 +306,100 @@
       </section>
 
       <!-- 05 · Cursos -->
-      <section id="c05" class="scroll-mt-24 rounded-2xl bg-white ring-1 ring-slate-200 shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-slate-100">
-          <div class="flex items-center gap-3">
-            <span class="grid place-items-center h-8 w-8 rounded-xl bg-indigo-50 ring-1 ring-indigo-100 text-xs font-bold text-indigo-700">05</span>
+      <section id="c05" class="campus-card scroll-mt-24">
+        <header class="campus-card-head campus-card-pad">
+          <div>
+            <div class="campus-eyebrow">Organización escolar</div>
+            <h2>Cursos y grupos</h2>
+            <p>Crea niveles escolares o grupos con el nombre que necesites.</p>
+          </div>
+          <span class="campus-badge">{{ cursos|length }} registrados</span>
+        </header>
+        <div class="campus-card-pad">
+          <form method="post" class="campus-course-create" id="form-crear-curso" action="{% url 'panel_config_documentos' %}#c05">
+            {% csrf_token %}
+            <input type="hidden" name="form_type" value="curso_create">
+            <h3>Crear un curso o grupo</h3>
+            <p class="campus-course-help">Puedes elegir una sugerencia o escribir un nombre nuevo, como Retirado o Pruebas.</p>
+            {% if form_curso.errors %}
+            <div class="campus-message error" role="alert" tabindex="-1" id="errores-curso">
+              <strong>Revisa los datos antes de crear el grupo.</strong>
+              {{ form_curso.non_field_errors }}
+            </div>
+            {% endif %}
+            <div class="campus-course-fields">
+              <div class="campus-course-name">
+                {{ form_curso.nivel.label_tag }}
+                {{ form_curso.nivel }}
+                {{ form_curso.nivel.errors }}
+                <small>Hasta 100 caracteres. No necesitas indicar un número de curso.</small>
+                <datalist id="nombres-cursos">
+                  {% for nombre in nombres_cursos %}<option value="{{ nombre }}"></option>{% endfor %}
+                </datalist>
+              </div>
+              <div>
+                {{ form_curso.letra.label_tag }}
+                {{ form_curso.letra }}
+                {{ form_curso.letra.errors }}
+                <small>Déjala vacía si el grupo no tiene secciones.</small>
+              </div>
+              <div>
+                {{ form_curso.anio.label_tag }}
+                {{ form_curso.anio }}
+                {{ form_curso.anio.errors }}
+                <small>Usa un año visible en Años académicos para consultar su nómina.</small>
+              </div>
+            </div>
+            <div class="campus-course-footer">
+              <p>El nombre «Retirado» identifica un grupo. Los retiros con fecha se registran en la ficha del estudiante.</p>
+              <button type="submit" class="campus-btn primary">{% include 'app/components/icon.html' with name='plus' %}Crear curso o grupo</button>
+            </div>
+          </form>
+
+          <div class="campus-course-toolbar">
             <div>
-              <h2 class="font-bold text-slate-900 leading-tight">Cursos</h2>
-              <p class="text-xs text-slate-500">Agrega, visualiza y elimina cursos. Usa el filtro por año para acotar la lista.</p>
+              <label for="buscar-curso">Buscar curso o grupo</label>
+              <input id="buscar-curso" type="search" placeholder="Ej.: Pruebas o Básico">
+            </div>
+            <div>
+              <label for="filtro-anio">Año académico</label>
+              <select id="filtro-anio"><option value="">Todos los años</option></select>
             </div>
           </div>
-          <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 ring-1 ring-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-600">{{ cursos|length }} cursos</span>
-        </div>
-        <div class="p-6">
-
-        <!-- Form crear curso -->
-        <form method="post" class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6" action="{% url 'panel_config_documentos' %}">
-          {% csrf_token %}
-          <input type="hidden" name="form_type" value="curso_create">
-          <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Nivel</label>
-            <input type="text" name="nivel" placeholder="Ej: 1° Básico" required class="w-full p-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+          <div class="campus-table-wrap">
+            <table>
+              <thead><tr><th>Curso o grupo</th><th>Letra / sección</th><th>Año</th><th>Acciones</th></tr></thead>
+              <tbody id="tabla-cursos">
+                {% for c in cursos %}
+                <tr data-year="{{ c.anio }}" data-course-name="{{ c.nivel }} {{ c.letra|default:'' }}">
+                  <td class="font-semibold">{{ c.nivel }}</td>
+                  <td>{{ c.letra|default:'Sin letra' }}</td>
+                  <td>{{ c.anio }}</td>
+                  <td>
+                    <div class="campus-course-actions">
+                      <a class="campus-btn" href="{% url 'listar_estudiantes_admin' %}?anio={{ c.anio }}&amp;nivel={{ c.nivel|urlencode }}&amp;curso={{ c.pk }}">Ver estudiantes</a>
+                      <form method="post" action="{% url 'panel_config_documentos' %}#c05">
+                        {% csrf_token %}
+                        <input type="hidden" name="form_type" value="curso_delete">
+                        <input type="hidden" name="curso_id" value="{{ c.id }}">
+                        <button type="submit" onclick="return confirm('¿Eliminar el curso {{ c|escapejs }} permanentemente?')" class="campus-btn danger">Eliminar</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+                <tr id="cursos-vacios" {% if cursos %}hidden{% endif %}><td colspan="4">No hay cursos o grupos para esta búsqueda. Puedes crear uno en el formulario de arriba.</td></tr>
+              </tbody>
+            </table>
           </div>
-          <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Letra</label>
-            <input type="text" name="letra" placeholder="A" class="w-full p-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+          <div class="campus-course-pagination">
+            <p id="contador-cursos" role="status">{{ cursos|length }} cursos y grupos</p>
+            <div class="campus-course-actions">
+              <button id="btn-prev" type="button" class="campus-btn">Anterior</button>
+              <span id="pager-info">Página 1 / 1</span>
+              <button id="btn-next" type="button" class="campus-btn">Siguiente</button>
+            </div>
           </div>
-          <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Año</label>
-            <input type="number" name="anio" value="{{ now|date:'Y' }}" required class="w-full p-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
-          </div>
-          <div>
-            <button class="w-full rounded-lg bg-emerald-600 text-white px-4 py-2 mt-6 hover:bg-emerald-700 transition">Agregar</button>
-          </div>
-        </form>
-
-        <!-- Controles de filtro + paginación -->
-        <div class="mb-3 flex flex-wrap items-center gap-3">
-          <div class="flex items-center gap-2">
-            <label for="filtro-anio" class="text-sm text-slate-700">Filtrar por año:</label>
-            <select id="filtro-anio" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:ring-2 focus:ring-indigo-500">
-              <option value="">— Todos —</option>
-              <!-- Se autocompleta por JS con los años encontrados en la tabla -->
-            </select>
-          </div>
-
-          <div class="ml-auto flex items-center gap-2">
-            <button id="btn-prev" type="button" class="px-3 py-1.5 rounded-lg bg-slate-200 text-slate-700 disabled:opacity-50">Anterior</button>
-            <span id="pager-info" class="text-sm text-slate-600">Página 1 / 1</span>
-            <button id="btn-next" type="button" class="px-3 py-1.5 rounded-lg bg-slate-200 text-slate-700 disabled:opacity-50">Siguiente</button>
-          </div>
-        </div>
-
-        <div class="overflow-x-auto rounded-xl border border-slate-200">
-          <table class="w-full text-left">
-            <thead class="bg-slate-100 text-slate-700">
-              <tr>
-                <th class="px-4 py-2">Nivel</th>
-                <th class="px-4 py-2">Letra</th>
-                <th class="px-4 py-2">Año</th>
-                <th class="px-4 py-2 text-center">Acciones</th>
-              </tr>
-            </thead>
-            <tbody id="tabla-cursos">
-              {% for c in cursos %}
-              <tr class="border-t border-slate-200 hover:bg-slate-50" data-year="{{ c.anio }}">
-                <td class="px-4 py-2">{{ c.nivel }}</td>
-                <td class="px-4 py-2">{{ c.letra|default:"-" }}</td>
-                <td class="px-4 py-2">{{ c.anio }}</td>
-                <td class="px-4 py-2 text-center">
-                  <form method="post" class="inline-block" action="{% url 'panel_config_documentos' %}">
-                    {% csrf_token %}
-                    <input type="hidden" name="form_type" value="curso_delete">
-                    <input type="hidden" name="curso_id" value="{{ c.id }}">
-                    <button onclick="return confirm('¿Eliminar el curso {{ c }} permanentemente?')" class="px-3 py-1 bg-rose-600 text-white rounded-lg hover:bg-rose-700 transition">Eliminar</button>
-                  </form>
-                </td>
-              </tr>
-              {% empty %}
-              <tr>
-                <td colspan="4" class="text-center py-4 text-slate-500">No hay cursos registrados.</td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-
-        <div class="mt-2 text-sm text-slate-600">
-          <span id="contador-cursos">0</span> curso(s) mostrados.
-        </div>
         </div>
       </section>
 
@@ -1312,6 +1318,9 @@
   if (!tbody) return;
 
   const filtroAnio = document.getElementById('filtro-anio');
+  const busqueda = document.getElementById('buscar-curso');
+  const vacios = document.getElementById('cursos-vacios');
+  const normalizar = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const btnPrev = document.getElementById('btn-prev');
   const btnNext = document.getElementById('btn-next');
   const pagerInfo = document.getElementById('pager-info');
@@ -1334,7 +1343,8 @@
 
   function applyFilter(){
     const y = filtroAnio.value.trim();
-    filteredRows = allRows.filter(r => !y || r.dataset.year === y);
+    const texto = normalizar(busqueda.value.trim());
+    filteredRows = allRows.filter(r => (!y || r.dataset.year === y) && normalizar(r.dataset.courseName).includes(texto));
     page = 1;
     render();
   }
@@ -1344,6 +1354,7 @@
     allRows.forEach(r => r.style.display = 'none');
 
     const total = filteredRows.length;
+    vacios.hidden = total > 0;
     const totalPages = Math.max(1, Math.ceil(total / ROWS_PER_PAGE));
     page = Math.min(page, totalPages);
 
@@ -1358,6 +1369,7 @@
   }
 
   filtroAnio.addEventListener('change', applyFilter);
+  busqueda.addEventListener('input', applyFilter);
   btnPrev.addEventListener('click', () => { if (page > 1) { page--; render(); } });
   btnNext.addEventListener('click', () => {
     const totalPages = Math.max(1, Math.ceil(filteredRows.length / ROWS_PER_PAGE));

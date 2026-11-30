@@ -199,18 +199,20 @@ def listar_estudiantes_admin_view(request):
     niveles = [nivel for nivel, _ in Curso.NIVEL_CHOICES if nivel in disponibles]
     niveles += sorted(disponibles - set(niveles))
     nivel = (request.GET.get('nivel') or '').strip()
+    inactivos = request.GET.get('estado') == 'inactivos' or (nivel == 'inactivos' and nivel not in niveles)
     curso_id = _pick_int(request.GET.get('curso'))
-    curso = next((c for c in cursos if c.pk == curso_id), None)
+    curso = next((c for c in cursos if c.pk == curso_id), None) if not inactivos else None
     if curso and not nivel:
         nivel = curso.nivel
-    if nivel not in niveles and nivel != 'inactivos':
+    if nivel not in niveles or inactivos:
         nivel = ''
     secciones = [c for c in cursos if c.nivel == nivel]
     if curso not in secciones:
         curso = None
+    if not curso_id and len(secciones) == 1 and not secciones[0].letra:
+        curso = secciones[0]
 
     estudiantes = []
-    inactivos = nivel == 'inactivos'
     if anio and (curso or inactivos):
         matriculas = MatriculaAnual.objects.filter(anio=anio).filter(
             filtro_q_por_niveles_permitidos(request.user, 'curso__nivel')

@@ -7,7 +7,7 @@
     <div>
       <div class="campus-eyebrow">Gestión escolar / Cursos y niveles</div>
       <h1>Cursos y niveles</h1>
-      <p>Elige el año, el curso y su letra para consultar los estudiantes.</p>
+      <p>Consulta los estudiantes de un curso o grupo. Si tiene secciones, elige su letra.</p>
     </div>
   </header>
 
@@ -20,11 +20,10 @@
       </select>
     </div>
     <div>
-      <label for="cursos-nivel" class="block mb-2">Curso / nivel</label>
+      <label for="cursos-nivel" class="block mb-2">Curso o grupo</label>
       <select name="nivel" id="cursos-nivel" class="w-full border border-slate-300">
-        <option value="">Selecciona un curso</option>
+        <option value="">Selecciona un curso o grupo</option>
         {% for n in niveles %}<option value="{{ n }}" {% if n == nivel %}selected{% endif %}>{{ n }}</option>{% endfor %}
-        <option value="inactivos" {% if inactivos %}selected{% endif %}>Egresados / Inactivos</option>
       </select>
     </div>
     <div>
@@ -36,7 +35,8 @@
     </div>
     <button type="submit" class="campus-btn primary">Ver estudiantes</button>
   </form>
-  <p class="text-sm text-slate-600 mb-6">Las letras disponibles corresponden a los cursos configurados para {{ anio }}.</p>
+  <p class="text-sm text-slate-600 mb-6">Se muestran los cursos y grupos configurados para {{ anio }}. Los grupos sin letra abren su nómina directamente.</p>
+  <a class="campus-btn mb-6" href="{% url 'listar_estudiantes_admin' %}?anio={{ anio }}&amp;estado=inactivos">Ver egresados / inactivos</a>
 
   {% if curso_seleccionado or inactivos %}
   <section class="campus-card overflow-hidden" aria-labelledby="curso-titulo">
@@ -80,7 +80,7 @@
   {% else %}
   <div class="campus-card campus-card-pad">
     <h2 class="text-lg font-semibold">{% if nivel %}Selecciona una letra{% else %}Encuentra tu curso{% endif %}</h2>
-    <p class="text-sm text-slate-600 mt-2">{% if nivel %}Elige una de las secciones disponibles de {{ nivel }} para ver su nómina.{% else %}Selecciona el curso y luego su letra. Aquí aparecerá la nómina del año elegido.{% endif %}</p>
+    <p class="text-sm text-slate-600 mt-2">{% if nivel %}Elige una de las secciones disponibles de {{ nivel }} para ver su nómina.{% else %}Selecciona un curso o grupo. Aquí aparecerá la nómina del año elegido.{% endif %}</p>
     {% if not niveles %}<p class="text-sm text-slate-600 mt-2">No hay cursos disponibles para este año según tus permisos.</p>{% endif %}
   </div>
   {% endif %}
