@@ -40,3 +40,33 @@
 @media(max-width:1100px){.campus-course-fields{grid-template-columns:1fr 1fr}.campus-course-name{grid-column:1/-1}.campus-course-footer{align-items:flex-start;flex-direction:column}}
 @media(max-width:500px){.campus-course-create{padding:16px}.campus-course-fields,.campus-course-toolbar{grid-template-columns:1fr}.campus-course-footer .campus-btn{width:100%}}
 .campus-course-actions .danger{color:#a32936;border-color:#eccbd0}
+.campus-btn.danger{color:#a32936;border-color:#eccbd0}
+
+/* Documentos de la ficha */
+.campus-document-help { color: var(--campus-muted, #64746e); font-size: 13px; line-height: 1.6; margin: 0 0 16px; }
+.campus-document-form { padding: 22px; border: 1px dashed #b8d4c7; border-radius: 16px; background: #f6faf8; margin-bottom: 24px; }
+.campus-document-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.campus-document-fields label { display: block; font-size: 13px; font-weight: 650; margin-bottom: 8px; color: #263c32; }
+.campus-document-input { display: block; width: 100%; min-width: 0; border: 1px solid #d7e2db; border-radius: 10px; background: white; padding: 11px 12px; font-size: 14px; }
+.campus-document-input:focus-visible { outline: 2px solid #278460; outline-offset: 2px; }
+.campus-document-input[type="file"] { padding: 9px; }
+.campus-document-input::file-selector-button { border: 0; border-radius: 6px; background: #e8f2ed; color: #20583f; padding: 6px 10px; margin-right: 10px; cursor: pointer; }
+.campus-document-fields .campus-document-help { font-size: 12px; margin: 8px 0 14px; }
+.campus-document-form .errorlist { font-size: 13px; color: #a12a2a; margin: 6px 0; }
+.campus-document-form .campus-primary { border: 0; border-radius: 10px; padding: 11px 18px; background: #236b4b; color: white; font-weight: 650; cursor: pointer; }
+.campus-document-list { display: grid; gap: 12px; }
+.campus-document-card { display: flex; align-items: center; gap: 14px; padding: 18px; border: 1px solid #e0e8e2; border-radius: 14px; background: white; }
+.campus-document-icon { display: grid; place-items: center; width: 44px; height: 48px; flex-shrink: 0; border-radius: 10px; background: #edf5f0; color: #2a7052; }
+.campus-document-info { flex: 1; min-width: 0; }
+.campus-document-info h4 { font-size: 14px; font-weight: 650; overflow-wrap: anywhere; margin: 0 0 5px; color: #263c32; }
+.campus-document-info p { font-size: 12px; color: #64746e; margin: 0; overflow-wrap: anywhere; }
+.campus-document-download { color: #236b4b; font-weight: 650; font-size: 13px; white-space: nowrap; }
+.campus-document-empty { padding: 30px 20px; border-radius: 14px; background: #f5f7f5; text-align: center; color: #617068; font-size: 13px; }
+.campus-document-empty strong { color: #354b3f; font-size: 14px; }
+.campus-document-empty p { margin: 8px 0 0; }
+@media (max-width: 640px) {
+  .campus-document-fields { grid-template-columns: 1fr; gap: 14px; }
+  .campus-document-form { padding: 16px; }
+  .campus-document-card { display: grid; grid-template-columns: 44px minmax(0, 1fr); padding: 14px; }
+  .campus-document-download { grid-column: 2; }
+}

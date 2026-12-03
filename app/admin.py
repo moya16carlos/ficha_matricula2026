@@ -7,7 +7,10 @@ from django.utils.html import format_html
 
 # Registrar el modelo Usuarios en el panel de administración
 admin.site.register(Usuarios)
-admin.site.register(Estudiante)
+@admin.register(Estudiante)
+class EstudianteAdmin(admin.ModelAdmin):
+    def has_delete_permission(self, request, obj=None):
+        return False
 admin.site.register(Apoderado)
 
 @admin.register(ConfiguracionFirma)
@@ -67,6 +70,14 @@ class CursoAdmin(admin.ModelAdmin):
 
 @admin.register(MatriculaAnual)
 class MatriculaAnualAdmin(admin.ModelAdmin):
+    readonly_fields = ('eliminada_en', 'eliminada_por_nombre', 'motivo_eliminacion')
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def get_readonly_fields(self, request, obj=None):
+        return tuple(field.name for field in self.model._meta.fields) if obj and obj.eliminada_en else self.readonly_fields
+
     list_display = ('anio','estudiante','curso','estado')
     list_filter = ('anio','curso__nivel','estado')
     search_fields = ('estudiante__nombre_completo','estudiante__rut')

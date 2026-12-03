@@ -1,6 +1,10 @@
 from django.conf import settings
 from django.conf.urls.static import static
+import posixpath
+
 from django.urls import path
+from django.views.static import serve
+from django.http import Http404
 
 from . import views
 from .views import (
@@ -43,11 +47,19 @@ from .views import (
     toggle_year_visibility,
 )
 
+def media_publica(request, path, document_root=None):
+    normalizado = posixpath.normpath(path).lstrip('/')
+    if normalizado == 'documentos_estudiantes' or normalizado.startswith('documentos_estudiantes/'):
+        raise Http404
+    return serve(request, path, document_root=document_root)
+
+
 urlpatterns = [
     # Auth / Home
     path('', login_view, name='login'),
     path('logout/', logout_view, name='logout'),
     path('home/', home_view, name='home'),
+    path('mi-clave/', views.clave_inicial, name='clave_inicial'),
 
     # Estudiantes (CRUD + utilidades)
     path('ficha-estudiante/', ficha_estudiante_view, name='ficha_estudiante'),
@@ -70,6 +82,7 @@ urlpatterns = [
     path('imprimir_estudiantes/<int:curso_id>/', imprimir_estudiantes_por_curso, name='imprimir_estudiantes_por_curso'),
 
     path('estudiante/<int:estudiante_id>/movimiento/', views.movimiento_estudiante, name='movimiento_estudiante'),
+    path('estudiante/<int:estudiante_id>/eliminar-matricula/', views.eliminar_estudiante_anio, name='eliminar_estudiante_anio'),
     path('config/actividad/', views.registro_actividad, name='registro_actividad'),
 
     # Documentos
@@ -80,6 +93,7 @@ urlpatterns = [
     path('listar_usuarios/', listar_usuarios_view, name='listar_usuarios'),
     path('perfil_usuario/<int:usuario_id>/', perfil_usuario_view, name='perfil_usuario'),
     path('editar_usuario/<int:usuario_id>/', editar_usuario, name='editar_usuario'),
+    path('usuario/<int:usuario_id>/eliminar/', views.confirmar_eliminar_usuario, name='confirmar_eliminar_usuario'),
     path('listar_estudiantes_admin/', listar_estudiantes_admin_view, name='listar_estudiantes_admin'),
 
     # Flujo Apoderado (registro + matriculación alumno)
@@ -107,6 +121,6 @@ urlpatterns = [
     path('config/importar/', import_datos_panel, name='import_datos_panel'),
     path('export/estudiantes/', export_estudiantes_por_anio, name='export_estudiantes_por_anio'),
     path('config/importar-sql/', views.importar_sql_dump, name='importar_sql_dump'),
-] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+] + static(settings.MEDIA_URL, view=media_publica, document_root=settings.MEDIA_ROOT)
 
 handler403 = 'app.views.error_403_view'

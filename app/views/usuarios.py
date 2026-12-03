@@ -1,5 +1,6 @@
 """Gestión de usuarios del sistema, roles y permisos."""
 from ._common import *  # noqa: F401,F403
+from app.forms import CrearUsuarioForm
 
 
 @role_required(ADMIN)
@@ -18,31 +19,16 @@ def crear_usuario_view(request):
     ctx = {
         "roles": [ADMIN, DIRECTIVO, PROFESOR, ASISTENTE],
         "can_make_superadmin": bool(getattr(request.user, "is_superuser", False)),
+        "form": CrearUsuarioForm(request.POST if request.method == 'POST' else None),
     }
 
     if request.method == "POST":
-        run = _norm_run(request.POST.get('run', '').strip())
-        nombre = (request.POST.get('nombre') or '').strip()
-        apellido = (request.POST.get('apellido') or '').strip()
-        email = (request.POST.get('email') or '').strip() or None
-        password = (request.POST.get('password') or '').strip()
-        rol = (request.POST.get('rol') or '').strip()
+        form = ctx['form']
+        if not form.is_valid():
+            return render(request, 'app/crear_usuario.html', ctx)
+        rol = form.cleaned_data['rol']
 
         make_superadmin_flag = str(request.POST.get('make_superadmin', '')).lower() in ('1', 'true', 'on', 'yes')
-
-        # Validaciones mínimas
-        if not run:
-            messages.error(request, "El RUT es obligatorio.")
-            return render(request, "app/crear_usuario.html", ctx)
-        if not nombre or not apellido:
-            messages.error(request, "Nombre y apellido son obligatorios.")
-            return render(request, "app/crear_usuario.html", ctx)
-        if not password or len(password) < 8:
-            messages.error(request, "La contraseña es obligatoria y debe tener al menos 8 caracteres.")
-            return render(request, "app/crear_usuario.html", ctx)
-        if rol not in ROL_CHOICES:
-            messages.error(request, "Rol seleccionado inválido.")
-            return render(request, "app/crear_usuario.html", ctx)
 
         # Reglas de superadmin
         is_first_admin = (rol == ADMIN and not Usuarios.objects.filter(rol=ADMIN).exists())
@@ -62,14 +48,9 @@ def crear_usuario_view(request):
                 messages.warning(request, "No tienes privilegios para otorgar superadmin; se creará sin superpermisos.")
 
         try:
-            usuario = Usuarios.objects.create_user(
-                run=run,
-                nombre=nombre,
-                apellido=apellido,
-                password=password,
-                email=email,
-                rol=rol
-            )
+            usuario = form.save(commit=False)
+            usuario.set_password(form.cleaned_data['password'])
+            usuario.ofrecer_cambio_clave = True
 
             # Staff según rol
             if rol in (ADMIN, DIRECTIVO):
@@ -80,7 +61,8 @@ def crear_usuario_view(request):
                 usuario.is_superuser = True
                 usuario.is_staff = True  # coherencia con Django Admin
 
-            usuario.save()
+            with transaction.atomic():
+                usuario.save()
 
             messages.success(request, "Usuario creado exitosamente.")
             if reason_msg:
@@ -90,8 +72,8 @@ def crear_usuario_view(request):
             except Exception:
                 return redirect("home")
 
-        except Exception as e:
-            messages.error(request, f"Error al crear el usuario: {str(e)}")
+        except IntegrityError:
+            form.add_error(None, 'Ya existe un usuario con ese RUT o correo. Revisa los datos.')
             return render(request, "app/crear_usuario.html", ctx)
 
     # GET
@@ -214,7 +196,7 @@ def listar_estudiantes_admin_view(request):
 
     estudiantes = []
     if anio and (curso or inactivos):
-        matriculas = MatriculaAnual.objects.filter(anio=anio).filter(
+        matriculas = MatriculaAnual.objects.filter(anio=anio, eliminada_en__isnull=True).filter(
             filtro_q_por_niveles_permitidos(request.user, 'curso__nivel')
         ).select_related('curso', 'estudiante__curso')
         # Una matrícula anual manda sobre el curso actual, incluso si ya cambió de letra.
@@ -267,22 +249,42 @@ def actualizar_rol_usuario(request):
 @require_POST
 @login_required
 @role_required('ADMINISTRADOR')  # seguridad: solo admin puede borrar usuarios
+@transaction.atomic
 def eliminar_usuario(request):
-    user_id = request.POST.get('user_id')
+    def responder(ok, mensaje, status=200):
+        if request.POST.get('respuesta_html') == '1':
+            (messages.success if ok else messages.error)(request, mensaje)
+            return redirect('listar_usuarios')
+        return JsonResponse({'ok': True} if ok else {'ok': False, 'error': mensaje}, status=status)
+
+    user_id = _pick_int(request.POST.get('user_id'))
     if not user_id:
-        return JsonResponse({'ok': False, 'error': 'Falta el ID de usuario'}, status=400)
+        return responder(False, 'ID de usuario inválido.', 400)
 
     if request.user.id_usuario == int(user_id):
-        return JsonResponse({'ok': False, 'error': 'No puedes eliminarte a ti mismo'}, status=400)
+        return responder(False, 'No puedes eliminarte a ti mismo.', 400)
 
     try:
         usuario = Usuarios.objects.get(pk=user_id)
+        if usuario.is_superuser and not request.user.is_superuser:
+            return responder(False, 'Solo un Super Admin puede eliminar a otro Super Admin.', 403)
+        request.audit_objeto = f'Usuario #{usuario.pk} · {usuario.nombre} {usuario.apellido}'
+        usuario.estudiantes_matriculados.filter(Q(quien_matricula__isnull=True) | Q(quien_matricula='')).update(
+            quien_matricula=f'{usuario.nombre} {usuario.apellido} ({usuario.get_rol_display()})'
+        )
         usuario.delete()
-        return JsonResponse({'ok': True})
+        return responder(True, 'Usuario eliminado. Su actividad anterior se conserva.')
     except Usuarios.DoesNotExist:
-        return JsonResponse({'ok': False, 'error': 'Usuario no encontrado'}, status=404)
-    except Exception as e:
-        return JsonResponse({'ok': False, 'error': str(e)}, status=500)
+        return responder(False, 'Usuario no encontrado.', 404)
+
+
+@role_required(ADMIN)
+@require_GET
+def confirmar_eliminar_usuario(request, usuario_id):
+    usuario = get_object_or_404(Usuarios, pk=usuario_id)
+    if usuario.pk == request.user.pk or (usuario.is_superuser and not request.user.is_superuser):
+        raise PermissionDenied('No puedes eliminar esta cuenta.')
+    return render(request, 'app/eliminar_usuario.html', {'usuario': usuario})
     
 @login_required
 @role_required('ADMINISTRADOR')

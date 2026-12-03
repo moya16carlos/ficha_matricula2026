@@ -16,7 +16,7 @@ def seed_matricula_from_estudiantes(anio: int, only_activos: bool = True, overwr
     creados = actualizados = omitidos = 0
 
     for e in qs:
-        if MatriculaAnual.objects.filter(estudiante=e, anio=anio, estado='Retirado').exists():
+        if MatriculaAnual.objects.filter(estudiante=e, anio=anio).filter(Q(estado='Retirado') | Q(eliminada_en__isnull=False)).exists():
             omitidos += 1
             continue
         curso_destino = map_curso_destino(
@@ -126,7 +126,7 @@ def clone_matriculas_anio(source_year, target_year, only_activos=False, promote_
     ensure_academic_year(source_year, True)
     ensure_academic_year(target_year, True)
 
-    qs_source = MatriculaAnual.objects.filter(anio=source_year).exclude(estado='Retirado').exclude(estudiante__estado='Retirado')
+    qs_source = MatriculaAnual.objects.filter(anio=source_year, eliminada_en__isnull=True).exclude(estado='Retirado').exclude(estudiante__estado='Retirado')
     if only_activos:
         qs_source = qs_source.filter(Q(estado='Activo') | Q(estado__isnull=True))
 
@@ -134,7 +134,7 @@ def clone_matriculas_anio(source_year, target_year, only_activos=False, promote_
 
     for ma in qs_source.select_related('estudiante', 'curso'):
         e = ma.estudiante
-        if MatriculaAnual.objects.filter(estudiante=e, anio=target_year, estado='Retirado').exists():
+        if MatriculaAnual.objects.filter(estudiante=e, anio=target_year).filter(Q(estado='Retirado') | Q(eliminada_en__isnull=False)).exists():
             skipped += 1
             continue
         if only_activos and e.estado != 'Activo':
@@ -214,7 +214,7 @@ def _rows_source_for_course(source_curso, only_activos: bool):
     # 1) Primero intentar desde MatriculaAnual (más fiable por año)
     ma_qs = (
         MatriculaAnual.objects
-        .filter(anio=source_curso.anio, curso=source_curso).exclude(estado='Retirado').exclude(estudiante__estado='Retirado')
+        .filter(anio=source_curso.anio, curso=source_curso, eliminada_en__isnull=True).exclude(estado='Retirado').exclude(estudiante__estado='Retirado')
         .select_related('estudiante')
     )
     if only_activos:
@@ -226,7 +226,7 @@ def _rows_source_for_course(source_curso, only_activos: bool):
         return
 
     # 2) Si no hay MatriculaAnual, caer a Estudiante del curso origen
-    e_qs = Estudiante.objects.filter(curso=source_curso).exclude(estado='Retirado').select_related('curso')
+    e_qs = Estudiante.objects.filter(curso=source_curso).exclude(estado='Retirado').exclude(matriculas_anuales__anio=source_curso.anio).select_related('curso')
     if only_activos:
         e_qs = e_qs.filter(estado='Activo')
 
@@ -261,7 +261,7 @@ def clone_curso_to_curso(
     creados = actualizados = omitidos = movidos_fk = 0
 
     for e, tipo, ma_src in _rows_source_for_course(source, only_activos):
-        if MatriculaAnual.objects.filter(estudiante=e, anio=target.anio, estado='Retirado').exists():
+        if MatriculaAnual.objects.filter(estudiante=e, anio=target.anio).filter(Q(estado='Retirado') | Q(eliminada_en__isnull=False)).exists():
             omitidos += 1
             continue
         # Estado por defecto

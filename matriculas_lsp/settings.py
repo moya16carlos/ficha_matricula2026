@@ -227,6 +227,7 @@ if (BASE_DIR / 'static').exists():
 # =========================
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+PRIVATE_DOCUMENTS_ROOT = BASE_DIR / 'private_documents'
 
 
 # =========================

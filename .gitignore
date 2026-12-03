@@ -33,3 +33,5 @@ node_modules/
 deploy/
 backups/
 mockups/v3/.DS_Store
+
+private_documents/

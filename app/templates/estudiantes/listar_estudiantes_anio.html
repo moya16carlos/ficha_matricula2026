@@ -9,6 +9,8 @@
     <span class="text-slate-600 font-medium">Matrículas {{ anio }}</span>
   </nav>
 
+  {% if user.rol == 'ADMINISTRADOR' or user.is_superuser %}<a class="campus-btn mb-5" href="?anio={{ anio }}{% if not ver_eliminadas %}&amp;eliminadas=1{% endif %}">{% if ver_eliminadas %}Volver a matrículas del año{% else %}Ver matrículas eliminadas de {{ anio }}{% endif %}</a>{% endif %}
+  {% if ver_eliminadas %}<p class="campus-message warning">Matrículas eliminadas del listado de {{ anio }}. Sus antecedentes se conservan para consulta.</p>{% endif %}
   <!-- Encabezado -->
   <div class="flex flex-wrap items-end justify-between gap-4 mb-5">
     <div>
@@ -112,7 +114,7 @@
               {% endif %}
             </td>
             <td class="px-4 py-3">
-              <select data-rut="{{ ma.estudiante.rut|urlencode }}" data-anio="{{ anio }}"
+              <select {% if ver_eliminadas %}disabled{% endif %} data-rut="{{ ma.estudiante.rut|urlencode }}" data-anio="{{ anio }}"
                       data-original="{{ ma.curso_id|default_if_none:'' }}"
                       class="js-curso rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 hover:border-indigo-400 focus:border-indigo-500">
                 {% if not ma.curso %}
@@ -129,7 +131,8 @@
               </select>
             </td>
             <td class="px-4 py-3">
-              {% if ma.estado == 'Activo' %}
+              {% if ma.eliminada_en %}<span class="campus-badge warn">Eliminada</span>
+              {% elif ma.estado == 'Activo' %}
                 <span class="text-xs text-emerald-700 bg-emerald-100 rounded-md px-2 py-0.5">Activo</span>
               {% elif ma.estado == 'Egresado' %}
                 <span class="text-xs text-indigo-700 bg-indigo-100 rounded-md px-2 py-0.5">Egresado</span>
@@ -144,6 +147,7 @@
               <div class="flex gap-1.5">
                 <a href="{% url 'detalles_estudiante' ma.estudiante_id %}?anio={{ anio }}"
                    class="rounded-lg bg-slate-100 hover:bg-slate-200 px-2 py-1 text-xs font-medium text-slate-700">Ficha</a>
+                {% if user.rol == 'ADMINISTRADOR' or user.is_superuser %}{% if not ver_eliminadas %}<a class="campus-btn danger" href="{% url 'eliminar_estudiante_anio' ma.estudiante_id %}?anio={{ anio }}">Eliminar de {{ anio }}</a>{% endif %}{% endif %}
                 <a href="{% url 'imprimir_estudiante' ma.estudiante.rut %}?anio={{ anio }}"
                    class="rounded-lg bg-indigo-600 hover:bg-indigo-700 px-2 py-1 text-xs font-medium text-white">PDF</a>
               </div>

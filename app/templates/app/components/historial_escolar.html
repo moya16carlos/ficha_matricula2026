@@ -1,9 +1,19 @@
 <div id="historial-escolar" class="campus-detail-panel" data-campus-panel="historial">
-  <div class="campus-card-head"><div><h2>Historial escolar</h2><p class="text-sm text-slate-600">Retiros y reincorporaciones, con sus antecedentes originales.</p></div></div>
+  <div class="campus-card-head"><div><h2>Historial escolar</h2><p class="text-sm text-slate-600">Retiros, reincorporaciones y eliminaciones anuales, con sus antecedentes originales.</p></div></div>
   <div class="flex flex-wrap gap-3 mb-5">
     {% if puede_retirar %}<a class="campus-btn" href="{% url 'movimiento_estudiante' estudiante.pk %}?tipo=RETIRO&amp;anio={{ anio_view }}">Registrar retiro</a>{% endif %}
     {% if puede_reincorporar %}<a class="campus-btn primary" href="{% url 'movimiento_estudiante' estudiante.pk %}?tipo=REINCORPORACION&amp;anio={{ anio_view }}">Reincorporar estudiante</a>{% endif %}
   </div>
+  {% for m in matriculas_eliminadas %}
+  <article class="campus-card campus-card-pad mb-5">
+    <h3 class="font-semibold mb-4">Matrícula eliminada del año {{ m.anio }}</h3>
+    <dl class="grid md:grid-cols-2 gap-4 text-sm">
+      <div><dt class="text-slate-500">Motivo</dt><dd>{{ m.motivo_eliminacion }}</dd></div>
+      <div><dt class="text-slate-500">Eliminada por</dt><dd>{{ m.eliminada_por_nombre }} · {{ m.eliminada_en|date:'d/m/Y H:i' }}</dd></div>
+    </dl>
+    <a class="campus-btn mt-4" href="{% url 'detalles_estudiante' estudiante.pk %}?anio={{ m.anio }}">Ver ficha conservada de {{ m.anio }}</a>
+  </article>
+  {% endfor %}
   {% for m in movimientos %}
   <article class="campus-card campus-card-pad mb-5">
     <header class="flex flex-wrap justify-between gap-3 mb-4"><h3 class="font-semibold">{{ m.get_tipo_display }} · {{ m.fecha|date:'d/m/Y' }}</h3><span class="campus-badge {% if m.tipo == 'RETIRO' %}warn{% else %}success{% endif %}">{{ m.curso_descripcion }}</span></header>

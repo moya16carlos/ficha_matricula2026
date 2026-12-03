@@ -12,6 +12,8 @@ ACCIONES = {
     'registro_alumno': 'Matrícula pública', 'registro_apoderado': 'Registro de apoderado',
     'cambiar_rut_estudiante': 'Cambiar RUT', 'asignar_curso_en_anio': 'Cambiar curso',
     'movimiento_estudiante': 'Movimiento escolar',
+    'eliminar_estudiante_anio': 'Eliminar matrícula del año',
+    'clave_inicial': 'Elección de clave inicial',
     'crear_usuario': 'Crear usuario', 'editar_usuario': 'Editar usuario',
     'perfil_usuario': 'Actualizar perfil', 'actualizar_rol_usuario': 'Cambiar rol',
     'eliminar_usuario': 'Eliminar usuario', 'actualizar_permisos_usuario': 'Cambiar permisos',
@@ -99,6 +101,8 @@ class RegistroActividadMiddleware:
         if es_admin:
             objeto = f'{ruta} · {objeto}'
         accion = ACCIONES.get(ruta, 'Administración Django')
+        if ruta == 'detalles_estudiante' and request.method == 'POST':
+            accion = 'Subir documento'
         if ruta == 'panel_config_documentos':
             accion = {
                 'matricula': 'Configurar documento de matrícula', 'sistema_update': 'Cambiar preferencias',

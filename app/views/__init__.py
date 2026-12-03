@@ -19,6 +19,7 @@ total con el monolito.
 from ._common import *  # noqa: F401,F403
 
 from .auth import (
+    clave_inicial,
     error_403_view,
     home_view,
     login_view,
@@ -51,6 +52,7 @@ from .registro_publico import (
     registro_alumno_view,
 )
 from .usuarios import (
+    confirmar_eliminar_usuario,
     actualizar_permisos_usuario,
     actualizar_rol_usuario,
     cambiar_password_usuario,
@@ -90,4 +92,4 @@ from .datos import (
     importar_sql_dump,
 )
 
-from .historial import movimiento_estudiante, registro_actividad
+from .historial import movimiento_estudiante, registro_actividad, eliminar_estudiante_anio

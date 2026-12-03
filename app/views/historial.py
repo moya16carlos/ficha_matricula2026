@@ -8,6 +8,25 @@ from ._common import *  # noqa: F401,F403
 from app.forms_historial import ActividadFiltroForm, MovimientoForm
 from app.historial import registrar_movimiento, retiro_pendiente
 from app.models import RegistroActividad
+from app.forms import EliminarMatriculaForm
+from app.gestion import eliminar_matricula_anual
+
+
+@role_required(ADMIN)
+def eliminar_estudiante_anio(request, estudiante_id):
+    estudiante = get_object_or_404(Estudiante.objects.select_related('curso'), pk=estudiante_id)
+    anio = _pick_int(request.POST.get('anio') if request.method == 'POST' else request.GET.get('anio'))
+    form = EliminarMatriculaForm(request.POST if request.method == 'POST' else None, initial={'anio': anio})
+    if request.method == 'POST' and form.is_valid():
+        try:
+            ma = eliminar_matricula_anual(request, estudiante.pk, **form.cleaned_data)
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            messages.success(request, f'Matrícula de {ma.anio} eliminada de los listados. La ficha y el historial se conservan.')
+            return redirect(f"{reverse('detalles_estudiante', args=[estudiante.pk])}?anio={ma.anio}#historial-escolar")
+    return render(request, 'app/eliminar_matricula.html', {'estudiante': estudiante, 'anio': anio, 'form': form},
+                  status=400 if request.method == 'POST' else 200)
 
 
 @role_required(*PERMITIDOS_TODOS)

@@ -1,6 +1,8 @@
 # app/models.py
 import re
 
+from .storage import DocumentoStorage, ruta_documento
+
 from django.conf import settings
 from django.db import models, transaction
 from django.core.exceptions import ValidationError
@@ -52,6 +54,7 @@ class Usuarios(AbstractBaseUser, PermissionsMixin):
     email = models.EmailField(unique=True, null=True, blank=True)
     rol = models.CharField(max_length=15, choices=ROL_CHOICES, default='ASISTENTE')
     foto_perfil = models.ImageField(upload_to='fotos_perfil/', null=True, blank=True)
+    ofrecer_cambio_clave = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
     date_joined = models.DateTimeField(auto_now_add=True)
@@ -174,7 +177,9 @@ class Curso(models.Model):
         return f"{self.nivel}{' ' + self.letra if self.letra else ''} ({self.anio})"
 
 def validar_estado_escolar(obj, bloquear=False):
-    if getattr(obj, '_registrando_movimiento', False):
+    if getattr(obj, '_registrando_eliminacion', False):
+        return
+    if getattr(obj, '_registrando_movimiento', False) and not hasattr(obj, 'eliminada_en'):
         return
     if not obj.pk and hasattr(obj, 'rut'):
         rut = re.sub(r'[.\-\s]', '', obj.rut).upper()
@@ -186,7 +191,14 @@ def validar_estado_escolar(obj, bloquear=False):
     qs = type(obj).objects
     if bloquear:
         qs = qs.select_for_update()
-    anterior = qs.filter(pk=obj.pk).values('estado', 'curso_id').first() if obj.pk else None
+    campos = ['estado', 'curso_id']
+    if hasattr(obj, 'eliminada_en'):
+        campos.append('eliminada_en')
+    anterior = qs.filter(pk=obj.pk).values(*campos).first() if obj.pk else None
+    if hasattr(obj, 'eliminada_en') and (obj.eliminada_en or obj.eliminada_por_nombre or obj.motivo_eliminacion or (anterior or {}).get('eliminada_en')):
+        raise ValidationError(f'La matrícula de {obj.anio} fue eliminada o incluye metadatos reservados. Sus antecedentes se conservan solo para consulta.')
+    if getattr(obj, '_registrando_movimiento', False):
+        return
     estado_anterior = anterior['estado'] if anterior else None
     if (obj.estado == 'Retirado') != (estado_anterior == 'Retirado'):
         raise ValidationError('Registra el retiro o la reincorporación desde el Historial escolar de la ficha.')
@@ -333,8 +345,9 @@ class Estudiante(models.Model):
 class DocumentoEstudiante(models.Model):
     estudiante = models.ForeignKey(Estudiante, related_name='documentos', on_delete=models.CASCADE)
     nombre = models.CharField(max_length=255)  # Nombre del documento
-    archivo = models.FileField(upload_to='documentos_estudiantes/')  # Ruta donde se guarda el archivo
+    archivo = models.FileField(upload_to=ruta_documento, storage=DocumentoStorage(), max_length=255)
     fecha_subida = models.DateTimeField(auto_now_add=True)
+    subido_por_nombre = models.CharField(max_length=150, blank=True, default='')
 
     def __str__(self):
         return f"{self.nombre} - {self.estudiante.nombre_completo}"
@@ -404,6 +417,9 @@ class MatriculaAnual(models.Model):
     curso = models.ForeignKey('Curso', on_delete=models.PROTECT, null=True, blank=True,
                               related_name='matriculas')
     anio = models.PositiveIntegerField()
+    eliminada_en = models.DateTimeField(null=True, blank=True, editable=False, db_index=True)
+    eliminada_por_nombre = models.CharField(max_length=150, blank=True, editable=False)
+    motivo_eliminacion = models.CharField(max_length=500, blank=True, editable=False)
 
     # “congelamos”/copiamos datos del estudiante para ese año
     # (los campos coinciden con tu Estudiante para permitir seed/clone)

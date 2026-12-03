@@ -1,15 +1,23 @@
 {% extends 'base.html' %}
 {% block title %}Crear usuario · Matrículas LSP{% endblock %}
 {% block content %}
-<section><header class="campus-page-heading"><div><div class="campus-eyebrow">Administración / Usuarios</div><h1>Una persona más en el equipo.</h1><p>Crea su cuenta y define qué necesita hacer.</p></div><a class="campus-btn" href="{% url 'listar_usuarios' %}">Volver al equipo</a></header>
-<div class="grid lg:grid-cols-3 gap-6 items-start"><form action="{% url 'crear_usuario' %}" method="post" class="campus-card campus-card-pad lg:col-span-2 space-y-5" data-campus-normalize-user>
-{% csrf_token %}<h2 class="text-lg font-semibold">Datos del nuevo usuario</h2>
-<div><label for="run" class="block mb-2">RUT <span class="text-red-600">*</span></label><input class="w-full border border-slate-300" type="text" id="run" name="run" value="{{ prev.run|default:'' }}" required autocomplete="off"><p class="text-xs text-slate-500 mt-2">Se guardará sin puntos ni guion.</p></div>
-<div class="grid sm:grid-cols-2 gap-5"><div><label for="nombre" class="block mb-2">Nombre <span class="text-red-600">*</span></label><input class="w-full border border-slate-300" id="nombre" name="nombre" value="{{ prev.nombre|default:'' }}" required autocomplete="given-name"></div><div><label for="apellido" class="block mb-2">Apellido <span class="text-red-600">*</span></label><input class="w-full border border-slate-300" id="apellido" name="apellido" value="{{ prev.apellido|default:'' }}" required autocomplete="family-name"></div></div>
-<div><label for="email" class="block mb-2">Correo electrónico <span class="text-slate-500">(opcional)</span></label><input class="w-full border border-slate-300" type="email" id="email" name="email" value="{{ prev.email|default:'' }}" autocomplete="email"></div>
-<div><label for="password" class="block mb-2">Contraseña inicial <span class="text-red-600">*</span></label><div class="flex gap-2"><input class="w-full border border-slate-300" type="password" id="password" name="password" required minlength="8" autocomplete="new-password"><button class="campus-btn" type="button" data-campus-password="password" aria-label="Mostrar contraseña">Mostrar</button></div><p class="text-xs text-slate-500 mt-2">Debe tener al menos 8 caracteres.</p></div>
-<div><label for="rol" class="block mb-2">Rol <span class="text-red-600">*</span></label><select class="w-full border border-slate-300" id="rol" name="rol" required><option value="">Selecciona un rol</option>{% for r in roles %}<option value="{{ r }}" {% if prev.rol == r %}selected{% endif %}>{{ r|title }}</option>{% endfor %}</select></div>
-{% if can_make_superadmin %}<label class="flex gap-3 items-start p-4 rounded-xl bg-amber-50"><input type="checkbox" name="make_superadmin" value="1" class="mt-1"><span>Otorgar Super Admin a este usuario<small class="block text-slate-600 mt-1">Este privilegio concede acceso completo a la administración del sistema.</small></span></label>{% endif %}
-<div class="flex flex-wrap justify-end gap-3 border-t border-slate-200 pt-5"><a class="campus-btn" href="{% url 'listar_usuarios' %}">Cancelar</a><button class="campus-btn primary" type="submit">{% include 'app/components/icon.html' with name='check' %}Crear usuario</button></div></form>
-<aside class="campus-card campus-card-pad"><span class="campus-avatar">{% include 'app/components/icon.html' with name='people' %}</span><h2 class="text-lg font-semibold mt-5">El rol es el primer paso.</h2><p class="text-sm text-slate-600 mt-3 leading-relaxed">Después, asigna permisos específicos de consulta, ingreso, edición e impresión para Básica y Media desde Configuración → Accesos.</p></aside></div></section>
+<section>
+<header class="campus-page-heading"><div><div class="campus-eyebrow">Administración / Usuarios</div><h1>Una persona más en el equipo.</h1><p>Crea su cuenta y define qué necesita hacer.</p></div><a class="campus-btn" href="{% url 'listar_usuarios' %}">Volver al equipo</a></header>
+<div class="grid lg:grid-cols-3 gap-6 items-start">
+  <form action="{% url 'crear_usuario' %}" method="post" class="campus-card campus-card-pad lg:col-span-2 space-y-5">
+    {% csrf_token %}<h2 class="text-lg font-semibold">Datos del nuevo usuario</h2>
+    {% if form.non_field_errors %}<div class="campus-message error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    {% for field in form %}
+    <div><label for="{{ field.id_for_label }}" class="block mb-2">{{ field.label }}{% if field.field.required %} *{% else %} (opcional){% endif %}</label>{{ field }}
+      {% if field.errors %}<div class="text-red-600 text-sm mt-2" role="alert">{{ field.errors }}</div>{% endif %}
+      {% if field.name == 'run' %}<p class="text-xs text-slate-500 mt-2">Se guardará sin puntos ni guion.</p>{% endif %}
+      {% if field.name == 'password' %}<p class="text-sm text-slate-600 mt-2">Puedes usar una clave inicial como 12345678. Al primer ingreso podrá elegir cambiarla o conservarla.</p>{% endif %}
+    </div>
+    {% endfor %}
+    {% if can_make_superadmin %}<label class="flex gap-3 items-start p-4 rounded-xl bg-amber-50"><input type="checkbox" name="make_superadmin" value="1" class="mt-1" {% if request.POST.make_superadmin %}checked{% endif %}><span>Otorgar Super Admin a este usuario<small class="block text-slate-600 mt-1">Este privilegio concede acceso completo a la administración del sistema.</small></span></label>{% endif %}
+    <div class="flex flex-wrap justify-end gap-3 border-t border-slate-200 pt-5"><a class="campus-btn" href="{% url 'listar_usuarios' %}">Cancelar</a><button class="campus-btn primary" type="submit">{% include 'app/components/icon.html' with name='check' %}Crear usuario</button></div>
+  </form>
+  <aside class="campus-card campus-card-pad"><h2 class="text-lg font-semibold">El rol es el primer paso.</h2><p class="text-sm text-slate-600 mt-3">Después, asigna permisos específicos de consulta, ingreso, edición e impresión para Básica y Media desde Configuración → Accesos.</p></aside>
+</div>
+</section>
 {% endblock %}

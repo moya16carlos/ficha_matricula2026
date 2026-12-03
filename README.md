@@ -108,8 +108,8 @@ Nunca apuntan a la MySQL real (usan SQLite en memoria):
 
 ```bash
 DJANGO_SETTINGS_MODULE=matriculas_lsp.settings_test .venv/bin/python manage.py test app -v 1
-# Pruebas del botón de clonación (Node.js, sin dependencias adicionales):
-node --test app/tests_js/clonar_anio.test.cjs
+# Pruebas de formularios JavaScript (Node.js, sin dependencias adicionales):
+node --test app/tests_js/*.test.cjs
 ```
 
 Cubren: modelo/permisos de usuario, decoradores de rol, helpers de RUT/fecha,
@@ -209,3 +209,49 @@ servidor exista antes de `docker compose up -d`.
 - Docker ejecuta `migrate` al iniciar. Para una instalación manual:
   `python manage.py migrate` antes de arrancar la nueva versión. No se requiere
   ninguna dependencia adicional.
+
+## 7. Eliminación de matrículas y gestión de usuarios
+
+- Los administradores pueden usar **Eliminar de este año** desde la ficha o el
+  listado de matrículas. Requiere un motivo y conserva la matrícula, sus datos,
+  la fecha y el nombre del responsable. No elimina al estudiante de otros años.
+- En **Matrículas por año → Ver matrículas eliminadas** se consultan las copias
+  conservadas. La ficha muestra estos registros en **Historial escolar**.
+  No participan en las nóminas, conteos del año ni fuentes de clonación.
+  Guardados, movimientos, importaciones y copias no pueden reactivarlas.
+- Django Admin no ofrece eliminación física de estudiantes o matrículas. Los
+  metadatos de eliminación no se modifican mediante importación CSV/JSON; para
+  restaurar una copia completa con historial se necesita el respaldo de la BD.
+- **Mi equipo** permite crear y eliminar usuarios con confirmación. No permite
+  eliminar la cuenta propia; solo un Super Admin elimina otro Super Admin.
+  La actividad y los nombres de los responsables de matrículas se conservan.
+- La clave inicial puede ser cualquier texto no vacío, incluido `12345678`.
+  Solo a las cuentas nuevas se les pregunta al primer ingreso si desean cambiarla.
+  Elegir **No** conserva la clave y cierra la pregunta; elegir **Sí** permite
+  escribir y confirmar una nueva clave, manteniendo la sesión iniciada.
+- La migración `0035` añade los metadatos y el indicador de cambio opcional. Las
+  cuentas existentes conservan su ingreso habitual. No requiere dependencias nuevas.
+
+## Documentos por estudiante
+
+En la ficha, pestaña **Documentos**, los usuarios con permiso de edición pueden
+agregar un nombre y un archivo de hasta **10 MB**: PDF, JPG/JPEG, PNG, Word
+**.docx** o Excel **.xlsx**. Cada carga conserva fecha y nombre del responsable;
+los documentos pertenecen al estudiante y permanecen al eliminar una matrícula
+anual o al eliminar el usuario que los subió. Se descargan como adjuntos con los
+permisos de consulta del curso actual. Los formatos antiguos .doc/.xls no están
+admitidos; conviértelos a .docx/.xlsx o PDF.
+
+La migración **0036_documentos_privados** agrega el responsable y cambia el
+almacenamiento. Las cargas nuevas se guardan en `private_documents/`, fuera de
+`MEDIA_ROOT`, con nombres aleatorios y sin URL pública. Docker conserva esta
+carpeta en el volumen **documents_data**. Los archivos previos en
+`media/documentos_estudiantes/` continúan descargándose mediante la ficha;
+Django bloquea su ruta pública incluso con DEBUG. No configures un servidor
+externo para publicar esa carpeta de documentos anteriores.
+
+**Respaldos:** guarda la BD junto con **documents_data** y **media_data**. Los
+CSV/JSON no incluyen los archivos. No uses `docker compose down -v` para
+actualizar, porque elimina los volúmenes. El control de formato y tamaño no
+reemplaza un antivirus; el contenido de los archivos no se interpreta ni se
+previsualiza en la aplicación.

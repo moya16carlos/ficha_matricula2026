@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Tu clave · Matrículas LSP{% endblock %}
+{% block content %}
+<section class="max-w-3xl mx-auto">
+  <header class="campus-page-heading"><div><div class="campus-eyebrow">Bienvenido al equipo</div><h1>¿Quieres cambiar tu clave?</h1><p>Puedes elegir una nueva o conservar la que te entregaron.</p></div></header>
+  <div class="campus-card campus-card-pad">
+    {% if form.errors %}<div class="campus-message error" role="alert">{{ form.errors }}</div>{% endif %}
+    <details {% if form.errors %}open{% endif %} class="mb-6">
+      <summary class="campus-btn primary cursor-pointer">Sí, quiero cambiarla</summary>
+      <form method="post" class="space-y-5 mt-6">
+        {% csrf_token %}<input type="hidden" name="opcion" value="cambiar">
+        <div><label for="id_nueva_clave" class="block mb-2">Nueva clave</label>{{ form.nueva_clave }}</div>
+        <div><label for="id_confirmar_clave" class="block mb-2">Repetir nueva clave</label>{{ form.confirmar_clave }}</div>
+        <button class="campus-btn primary" type="submit">Guardar mi nueva clave</button>
+      </form>
+    </details>
+    <form method="post">{% csrf_token %}<input type="hidden" name="opcion" value="conservar"><button class="campus-btn" type="submit">No, conservar mi clave y continuar</button></form>
+  </div>
+</section>
+{% endblock %}

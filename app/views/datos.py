@@ -240,6 +240,10 @@ def _apply_import_fields(obj, row, excluded):
         key = field.attname if field.attname in row else field.name
         if key not in row:
             continue
+        if field.name in ('eliminada_en', 'eliminada_por_nombre', 'motivo_eliminacion'):
+            if row[key] not in ('', None):
+                raise ValidationError('Los metadatos de eliminación no se modifican mediante importación.')
+            continue
         value = row[key]
         if field.get_internal_type() == 'BooleanField' and isinstance(value, str):
             if value.lower() not in ('true', 'false', '1', '0', 'si', 'sí', 'no', 'on', 'off', ''):

@@ -396,7 +396,7 @@ def imprimir_estudiantes_por_curso(request, curso_id):
     # === 3) Traer SOLO matrículas del curso (y por ende de ese año) ===
     ma_list = (
         MatriculaAnual.objects
-        .filter(curso=curso)
+        .filter(curso=curso, eliminada_en__isnull=True)
         .filter(Q(estado="Activo") | Q(estado__isnull=True))
         .select_related('estudiante', 'curso')
         .order_by('estudiante__nombre_completo')

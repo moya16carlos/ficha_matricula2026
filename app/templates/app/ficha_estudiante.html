@@ -726,20 +726,26 @@
     event.preventDefault();
     const formData = new FormData(this);
 
-    fetch(this.action, { method: 'POST', body: formData })
-      .then((response) => {
-        if (response.ok) {
-          showMessage('Los cambios se guardaron correctamente.', 'success');
-          const imprimirBtn = document.getElementById('btn-imprimir');
-          imprimirBtn.classList.remove('hidden');
-          imprimirBtn.setAttribute('data-rut', formData.get('rut') || '');
-        } else {
-          throw new Error('Error al guardar los cambios.');
+    fetch(this.action, {
+      method: 'POST', body: formData,
+      headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+      .then(async (response) => {
+        if (response.redirected) {
+          throw new Error('No se pudo confirmar el guardado. Recarga la página e inicia sesión si es necesario.');
         }
+        const data = await response.json().catch(() => null);
+        if (!response.ok || data?.ok !== true) {
+          throw new Error(data?.error || 'El servidor no confirmó el guardado. Recarga la página y vuelve a intentarlo.');
+        }
+        showMessage('Los cambios se guardaron correctamente.', 'success');
+        const imprimirBtn = document.getElementById('btn-imprimir');
+        imprimirBtn.classList.remove('hidden');
+        imprimirBtn.setAttribute('data-rut', formData.get('rut') || '');
       })
       .catch((error) => {
         console.error('Error al guardar los cambios:', error);
-        showMessage('Hubo un error al guardar los cambios.', 'error');
+        showMessage(error.message || 'Hubo un error al guardar los cambios.', 'error');
       });
   });
 

@@ -1,5 +1,12 @@
 """Vistas CRUD y listados de estudiantes."""
 from ._common import *  # noqa: F401,F403
+from pathlib import Path
+
+from django.urls import reverse
+from django.utils.text import get_valid_filename
+from django.core.exceptions import SuspiciousFileOperation
+from app.forms import DocumentoEstudianteForm
+from app.auditoria import nombre_usuario
 
 
 @role_required(*PERMITIDOS_TODOS)
@@ -683,28 +690,24 @@ def listar_estudiantes(request):
     cursos_qs = (
         Curso.objects.filter(q_niv_curso, anio=anio_sel)
         .annotate(
-            n_ma=Count('matriculas', filter=Q(matriculas__anio=anio_sel), distinct=True),
-            n_estudiantes=Count('estudiantes', distinct=True),
-        )
-        .annotate(
-            n_est=Case(
-                When(n_ma__gt=0, then=F('n_ma')),
-                default=F('n_estudiantes'),
-                output_field=IntegerField()
-            ),
+            n_est=Count('matriculas', filter=Q(matriculas__anio=anio_sel, matriculas__eliminada_en__isnull=True), distinct=True),
             ord_especial=Case(
                 When(nivel=NIVEL_POR_ASIGNAR, then=Value(0)),
-                When(nivel=NIVEL_EGRESADOS,   then=Value(2)),
-                default=Value(1),
-                output_field=IntegerField()
-            )
+                When(nivel=NIVEL_EGRESADOS, then=Value(2)),
+                default=Value(1), output_field=IntegerField(),
+            ),
         )
         .order_by('ord_especial', 'nivel', 'letra')
     )
 
     # Item virtual: SIN NIVEL (solo existe en MA)
-    sin_nivel_count = MatriculaAnual.objects.filter(anio=anio_sel).filter(q_niv_ma, curso__isnull=True).count()
+    sin_nivel_count = MatriculaAnual.objects.filter(anio=anio_sel, eliminada_en__isnull=True).filter(q_niv_ma, curso__isnull=True).count()
     cursos = list(cursos_qs)
+    legacy_counts = dict(Estudiante.objects.filter(curso__anio=anio_sel).filter(q_niv_ma)
+                        .exclude(matriculas_anuales__anio=anio_sel)
+                        .values('curso_id').annotate(total=Count('pk')).values_list('curso_id', 'total'))
+    for curso in cursos:
+        curso.n_est += legacy_counts.get(curso.pk, 0)
     cursos.append(
         SimpleNamespace(
             id='none', anio=anio_sel, nivel=LABEL_SIN_NIVEL, letra=None,
@@ -723,7 +726,7 @@ def listar_estudiantes(request):
             curso_seleccionado = f"{LABEL_SIN_NIVEL} - {anio_sel}"
             ma_qs = (
                 MatriculaAnual.objects
-                .filter(anio=anio_sel, curso__isnull=True).filter(q_niv_ma)
+                .filter(anio=anio_sel, curso__isnull=True, eliminada_en__isnull=True).filter(q_niv_ma)
                 .select_related('estudiante')
                 .order_by('estudiante__nombre_completo')
             )
@@ -754,7 +757,7 @@ def listar_estudiantes(request):
 
                 ma_qs = (
                     MatriculaAnual.objects
-                    .filter(anio=anio_sel, curso_id=curso_sel.id)
+                    .filter(anio=anio_sel, curso_id=curso_sel.id, eliminada_en__isnull=True)
                     .select_related('estudiante', 'curso')
                     .order_by('estudiante__nombre_completo')
                 )
@@ -774,7 +777,7 @@ def listar_estudiantes(request):
                     # === Fallback: si no hay MA de este curso en este año, mostrar Estudiante del curso (pero mismo filtro de nivel) ===
                     est_qs = (
                         Estudiante.objects
-                        .filter(curso_id=curso_sel.id)
+                        .filter(curso_id=curso_sel.id).exclude(matriculas_anuales__anio=anio_sel)
                         .select_related('curso')
                         .order_by('nombre_completo')
                     )
@@ -788,7 +791,7 @@ def listar_estudiantes(request):
     # ===== sin curso seleccionado =====
     if not curso_id:
         # Mostrar TODOS los MA del año (incluye sin nivel) PERO solo de niveles permitidos
-        ma_qs_all = MatriculaAnual.objects.filter(anio=anio_sel).filter(q_niv_ma)
+        ma_qs_all = MatriculaAnual.objects.filter(anio=anio_sel, eliminada_en__isnull=True).filter(q_niv_ma)
         if ma_qs_all.exists():
             qs = (
                 ma_qs_all.select_related('estudiante', 'curso')
@@ -811,7 +814,7 @@ def listar_estudiantes(request):
             est_qs = (
                 Estudiante.objects.filter(
                     curso__anio=anio_sel,
-                ).filter(q_niv_ma)
+                ).filter(q_niv_ma).exclude(matriculas_anuales__anio=anio_sel)
                 .select_related('curso')
                 .order_by('curso__nivel', 'curso__letra', 'nombre_completo')
             )
@@ -1069,6 +1072,8 @@ def asignar_curso_en_anio(request):
     existente = MatriculaAnual.objects.filter(estudiante=e, anio=anio).select_related('curso').first()
     if existente:
         _require_curso_perm(request.user, 'edit', existente.curso)
+        if existente.eliminada_en:
+            return JsonResponse({'ok': False, 'error': 'La matrícula de este año fue eliminada y se conserva solo para consulta.'}, status=400)
 
     request.audit_objeto = f'Estudiante #{e.pk} · {anio}'
     if e.estado == 'Retirado' or (existente and existente.estado == 'Retirado'):
@@ -1133,8 +1138,8 @@ def detalles_estudiante(request, estudiante_id):
         ma = ma_qs.order_by('-anio', '-id').first()
 
     # 4) Curso/Año a mostrar en la ficha
-    curso_view = getattr(ma, 'curso', None) or getattr(estudiante, 'curso', None)
-    anio_view = getattr(curso_view, 'anio', None)
+    curso_view = ma.curso if ma else estudiante.curso
+    anio_view = ma.anio if ma else getattr(curso_view, 'anio', None)
 
     _require_curso_perm(request.user, 'view', curso_view)
     _require_curso_perm(request.user, 'view', estudiante.curso)
@@ -1146,6 +1151,9 @@ def detalles_estudiante(request, estudiante_id):
     movimientos = MovimientoEstudiante.objects.filter(estudiante_id=estudiante_id).filter(
         filtro_q_por_niveles_permitidos(request.user, 'matricula__curso__nivel')
     ).select_related('matricula__curso')
+    eliminadas = MatriculaAnual.objects.filter(estudiante_id=estudiante_id, eliminada_en__isnull=False).filter(
+        filtro_q_por_niveles_permitidos(request.user, 'curso__nivel')
+    ).order_by('-anio')
     pendiente = retiro_pendiente(actual)
     ultimo_anio = max(actual.curso.anio, ma_qs.order_by('-anio').values_list('anio', flat=True).first() or 0)
     try:
@@ -1155,30 +1163,67 @@ def detalles_estudiante(request, estudiante_id):
     except PermissionDenied:
         puede_movimiento = False
 
-    # 5) Documentos (los de siempre)
-    documentos = DocumentoEstudiante.objects.filter(estudiante=estudiante)
+    # Los documentos pertenecen al estudiante, no a una matrícula anual.
+    documento_form = DocumentoEstudianteForm()
+    status = 200
+    if request.method == 'POST':
+        request.audit_objeto = f'Estudiante #{estudiante_id}'
+        if not puede_movimiento:
+            raise PermissionDenied('No tienes permiso para subir documentos de este estudiante.')
+        documento_form = DocumentoEstudianteForm(request.POST, request.FILES)
+        if documento_form.is_valid():
+            documento = documento_form.save(commit=False)
+            documento.estudiante = actual
+            documento.subido_por_nombre = nombre_usuario(request.user)
+            try:
+                with transaction.atomic():
+                    documento.save()
+            except OSError:
+                documento_form.add_error('archivo', 'No fue posible guardar el archivo. Intenta nuevamente o avisa al administrador.')
+                status = 503
+            else:
+                request.audit_objeto = f'Documento #{documento.pk} · Estudiante #{estudiante_id}'
+                messages.success(request, 'Documento guardado correctamente.')
+                destino = reverse('detalles_estudiante', args=[estudiante_id])
+                return redirect(f'{destino}?anio={anio_view}#documentos' if anio_view else f'{destino}#documentos')
+        else:
+            status = 400
+    documentos = DocumentoEstudiante.objects.filter(estudiante_id=estudiante_id).order_by('-fecha_subida', '-pk')
 
     ctx = {
         'estudiante': estudiante,
         'documentos': documentos,
+        'documento_form': documento_form,
+        'puede_subir_documentos': puede_movimiento,
         'ma': ma,                     # matrícula anual (puede ser None)
         'curso_view': curso_view,     # curso a mostrar (del año correcto si existe MA)
         'anio_view': anio_view,       # año que estás mostrando
         'anio_forzado': anio_forzado,
         'anio_activo': anio_activo,
         'movimientos': movimientos, 'retiro_pendiente': pendiente,
-        'puede_retirar': puede_movimiento and actual.estado == 'Activo' and anio_view == ultimo_anio,
-        'puede_reincorporar': puede_movimiento and pendiente is not None,
+        'puede_retirar': puede_movimiento and not (ma and ma.eliminada_en) and actual.estado == 'Activo' and anio_view == ultimo_anio,
+        'puede_reincorporar': puede_movimiento and not (ma and ma.eliminada_en) and pendiente is not None,
+        'matriculas_eliminadas': eliminadas,
     }
-    return render(request, 'app/detalles_estudiante.html', ctx)
+    return render(request, 'app/detalles_estudiante.html', ctx, status=status)
 
 @role_required(*PERMITIDOS_TODOS)
 def descargar_documento(request, documento_id):
     documento = get_object_or_404(DocumentoEstudiante, id=documento_id)
     _require_curso_perm(request.user, 'view', documento.estudiante.curso)
     request.audit_objeto = f'Documento #{documento.pk} · Estudiante #{documento.estudiante_id}'
-    response = FileResponse(documento.archivo, as_attachment=True, filename=documento.nombre)
-    return response
+    try:
+        nombre = get_valid_filename(documento.nombre)
+    except SuspiciousFileOperation:
+        nombre = 'documento'
+    extension = Path(documento.archivo.name).suffix.lower()
+    if not nombre.lower().endswith(extension):
+        nombre += extension
+    try:
+        archivo = documento.archivo.open('rb')
+    except FileNotFoundError:
+        raise Http404('El archivo no está disponible. Contacta al administrador.')
+    return FileResponse(archivo, as_attachment=True, filename=nombre)
 
 
 @login_required
@@ -1191,6 +1236,10 @@ def listar_estudiantes_anio(request, anio=None):
         anio = int(anio or request.GET.get('anio', ''))
     except ValueError:
         anio = 0
+
+    ver_eliminadas = request.GET.get('eliminadas') == '1'
+    if ver_eliminadas and not is_admin(request.user):
+        raise PermissionDenied('Solo un administrador puede consultar las matrículas eliminadas.')
 
     # Años disponibles (según MatriculaAnual)
     years = list(
@@ -1226,7 +1275,7 @@ def listar_estudiantes_anio(request, anio=None):
             filtro_q_por_niveles_permitidos(request.user, 'nivel')
         )
         .annotate(
-            n_est=Count('matriculas', filter=Q(matriculas__anio=anio)),
+            n_est=Count('matriculas', filter=Q(matriculas__anio=anio, matriculas__eliminada_en__isnull=not ver_eliminadas)),
             ord_especial=Case(
                 When(nivel=NIVEL_POR_ASIGNAR, then=Value(0)),
                 When(nivel=NIVEL_EGRESADOS,   then=Value(2)),
@@ -1238,13 +1287,13 @@ def listar_estudiantes_anio(request, anio=None):
     )
 
     # Conteo de alumnos "Sin nivel" (curso NULL en MA)
-    sin_nivel_count = MatriculaAnual.objects.filter(anio=anio, curso__isnull=True).filter(
+    sin_nivel_count = MatriculaAnual.objects.filter(anio=anio, curso__isnull=True, eliminada_en__isnull=not ver_eliminadas).filter(
         filtro_q_por_niveles_permitidos(request.user, 'curso__nivel')
     ).count()
 
     # Query base por año
     qs = (
-        MatriculaAnual.objects.filter(anio=anio)
+        MatriculaAnual.objects.filter(anio=anio, eliminada_en__isnull=not ver_eliminadas)
         .filter(filtro_q_por_niveles_permitidos(request.user, 'curso__nivel'))
         .select_related('estudiante', 'curso')
         .order_by('curso__nivel', 'curso__letra', 'estudiante__nombre_completo')
@@ -1277,7 +1326,7 @@ def listar_estudiantes_anio(request, anio=None):
 
     ctx = {
         'estado_filtro': estado_filtro,
-        'anio': anio,
+        'anio': anio, 'ver_eliminadas': ver_eliminadas,
         'years': years,
         'cursos': cursos,              # incluye Por Asignar y Egresados (creados si faltaban)
         'curso_id': curso_id,          # para marcar seleccionado en el select

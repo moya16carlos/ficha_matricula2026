@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Eliminar usuario · Matrículas LSP{% endblock %}
+{% block content %}
+<section class="max-w-3xl mx-auto">
+  <header class="campus-page-heading"><div><div class="campus-eyebrow">Administración / Mi equipo</div><h1>Eliminar usuario</h1><p>{{ usuario.nombre }} {{ usuario.apellido }} · {{ usuario.run }}</p></div></header>
+  <div class="campus-card campus-card-pad">
+    <p class="campus-message warning">Esta persona dejará de tener acceso. Sus registros de actividad y el historial de los estudiantes se conservarán.</p>
+    <form method="post" action="{% url 'eliminar_usuario' %}" class="flex flex-wrap gap-3">
+      {% csrf_token %}<input type="hidden" name="user_id" value="{{ usuario.pk }}"><input type="hidden" name="respuesta_html" value="1">
+      <button class="campus-btn danger" type="submit">Confirmar eliminación del usuario</button><a class="campus-btn" href="{% url 'listar_usuarios' %}">Cancelar</a>
+    </form>
+  </div>
+</section>
+{% endblock %}
