@@ -207,9 +207,13 @@ def _require_curso_perm(user, action, curso):
 
 
 def _estudiante_en_matricula(estudiante, matricula):
-    if not matricula or not matricula.datos_congelados:
+    if not matricula:
         return estudiante
     ficha = copy(estudiante)
+    if not matricula.datos_congelados:
+        if matricula.fecha_matricula:
+            ficha.fecha_matricula = matricula.fecha_matricula
+        return ficha
     for campo in MatriculaAnual.defaults_desde_estudiante(estudiante):
         if hasattr(ficha, campo):
             setattr(ficha, campo, getattr(matricula, campo))

@@ -31,7 +31,7 @@ ACCIONES = {
 LECTURAS = {'buscar_estudiante', 'buscar_estudiantes_por_rut', 'detalles_estudiante', 'descargar_documento', 'imprimir_estudiante',
             'imprimir_estudiantes_por_curso', 'export_datos', 'export_estudiantes_por_anio', 'logout'}
 # Solo nombres conocidos: nunca se guardan valores, archivos, URLs completas ni claves enviadas arbitrariamente.
-CAMPOS = {'nombre_completo', 'curso', 'curso_id', 'estado', 'anio', 'anio_filtro',
+CAMPOS = {'fecha_matricula', 'nombre_completo', 'curso', 'curso_id', 'estado', 'anio', 'anio_filtro',
           'domicilio', 'comuna', 'telefono_apoderado', 'email_apoderado', 'nombre_madre',
           'nombre_padre', 'nombre_apoderado', 'nombre_apoderado_suplente',
           'rol', 'nombre', 'apellido', 'email', 'can_view', 'can_add', 'can_edit', 'can_print'}
@@ -101,6 +101,11 @@ class RegistroActividadMiddleware:
         if es_admin:
             objeto = f'{ruta} · {objeto}'
         accion = ACCIONES.get(ruta, 'Administración Django')
+        if ruta == 'imprimir_estudiantes_por_curso':
+            if request.method == 'POST':
+                accion = 'Fecha de matrícula e impresión'
+            elif request.GET.get('preparar') == '1':
+                accion = 'Preparar impresión de curso'
         if ruta == 'detalles_estudiante' and request.method == 'POST':
             accion = 'Subir documento'
         if ruta == 'panel_config_documentos':

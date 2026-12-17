@@ -1,6 +1,8 @@
 """Vistas de generación de PDF (ficha individual, listado por curso, preview)."""
 from ._common import *  # noqa: F401,F403
 from io import BytesIO
+from django.views.decorators.http import require_http_methods
+from app.forms import FechaMatriculaPdfForm
 from xml.sax.saxutils import escape
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
@@ -386,6 +388,8 @@ def imprimir_estudiante(request, rut):
 
 @login_required
 @role_required(*PERMITIDOS_TODOS)  # seguridad: antes esta vista era pública
+@require_http_methods(['GET', 'POST'])
+@transaction.atomic
 def imprimir_estudiantes_por_curso(request, curso_id):
     # === 1) Resolver el curso (y por ende el año visualizado) ===
     curso = get_object_or_404(Curso, pk=curso_id)
@@ -408,11 +412,50 @@ def imprimir_estudiantes_por_curso(request, curso_id):
     # === 3) Traer SOLO matrículas del curso (y por ende de ese año) ===
     ma_list = (
         MatriculaAnual.objects
-        .filter(curso=curso, eliminada_en__isnull=True)
+        .filter(curso=curso, anio=anio_view, eliminada_en__isnull=True)
         .filter(Q(estado="Activo") | Q(estado__isnull=True))
-        .select_related('estudiante', 'curso')
+        .select_related('estudiante__curso', 'curso')
         .order_by('estudiante__nombre_completo')
     )
+
+    if request.method == 'POST':
+        _require_curso_perm(request.user, 'edit', curso)
+        # El mismo orden de bloqueo que las operaciones individuales de matrícula.
+        list(Estudiante.objects.select_for_update().filter(
+            pk__in=ma_list.values_list('estudiante_id', flat=True),
+        ).order_by('pk'))
+        ma_list = ma_list.select_for_update()
+    ma_list = list(ma_list)
+    for ma in ma_list:
+        _require_curso_perm(request.user, 'print', ma.estudiante.curso)
+
+    if request.method == 'POST' or request.GET.get('preparar') == '1':
+        puede_actualizar = True
+        try:
+            _require_curso_perm(request.user, 'edit', curso)
+            for ma in ma_list:
+                _require_curso_perm(request.user, 'edit', ma.estudiante.curso)
+        except PermissionDenied:
+            puede_actualizar = False
+        if request.method == 'POST' and not puede_actualizar:
+            raise PermissionDenied('Necesitas permiso de edición de todos los estudiantes para cambiar la fecha.')
+        form = FechaMatriculaPdfForm(request.POST if request.method == 'POST' else None,
+                                     initial={'fecha_matricula': timezone.localdate()})
+        if request.method == 'POST' and not ma_list:
+            form.add_error(None, 'No hay estudiantes activos para imprimir en este curso.')
+        if request.method == 'GET' or not form.is_valid():
+            return render(request, 'app/preparar_pdf_curso.html', {
+                'curso': curso, 'total': len(ma_list), 'form': form,
+                'puede_actualizar': puede_actualizar,
+            }, status=400 if request.method == 'POST' else 200)
+        fecha = form.cleaned_data['fecha_matricula']
+        for ma in ma_list:
+            ma.fecha_matricula = fecha
+            ma.save(update_fields=['fecha_matricula'])
+            if ma.estudiante.curso.anio == anio_view:
+                ma.estudiante.fecha_matricula = fecha
+                ma.estudiante.save(update_fields=['fecha_matricula'])
+        request.audit_objeto = f'Curso #{curso.pk} · {anio_view} · {len(ma_list)} matrículas'
 
     # === 4) Preparación PDF ===
     buffer = BytesIO()
@@ -485,9 +528,8 @@ def imprimir_estudiantes_por_curso(request, curso_id):
         elements.append(title)
 
     # === 5) Construcción por alumno (SIEMPRE desde MA del curso/año) ===
-    total = ma_list.count()
+    total = len(ma_list)
     for idx, ma in enumerate(ma_list, start=1):
-        _require_curso_perm(request.user, 'print', ma.estudiante.curso)
         estudiante = _estudiante_en_matricula(ma.estudiante, ma)
         agregar_encabezado()
         if not ma.datos_congelados:

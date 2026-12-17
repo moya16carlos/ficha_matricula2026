@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}PDF del curso · Matrículas LSP{% endblock %}
+{% block content %}
+<section class="max-w-3xl mx-auto">
+  <header class="campus-page-heading"><div>
+    <div class="campus-eyebrow">Estudiantes / Impresión por curso</div>
+    <h1>Prepara las fichas del curso</h1>
+    <p>{{ curso.nivel }} {{ curso.letra|default:'' }} · Año {{ curso.anio }}</p>
+  </div></header>
+  <div class="campus-card campus-card-pad">
+    <p class="mb-5"><strong>{{ total }} estudiante{{ total|pluralize:'s' }} activo{{ total|pluralize:'s' }}</strong> en el PDF del curso.</p>
+    {% if total %}
+      {% if puede_actualizar %}
+      <form method="post" action="{% url 'imprimir_estudiantes_por_curso' curso.pk %}" class="space-y-5">
+        {% csrf_token %}
+        {% if form.errors %}<div class="campus-message error" role="alert">No se guardaron cambios. {{ form.errors }}</div>{% endif %}
+        <div>
+          <label for="id_fecha_matricula" class="block mb-2">{{ form.fecha_matricula.label }}</label>
+          {{ form.fecha_matricula }}
+          <p id="fecha-ayuda" class="text-sm text-slate-600 mt-2">Esta fecha reemplazará la fecha de matrícula de los {{ total }} estudiantes incluidos, para el año {{ curso.anio }}. Se verá en sus fichas y en el PDF.</p>
+        </div>
+        <p class="campus-message warning">Al confirmar se guardará la fecha elegida y comenzará la descarga. Las matrículas de otros años conservarán sus fechas.</p>
+        <button type="submit" class="campus-btn primary">{% include 'app/components/icon.html' with name='download' %}Guardar fecha y descargar PDF</button>
+      </form>
+      {% else %}
+      <p class="campus-message warning">Puedes descargar las fichas con sus fechas actuales. Para cambiar la fecha necesitas permiso de edición de todos los estudiantes del curso.</p>
+      {% endif %}
+      <div class="mt-6"><a class="campus-btn" href="{% url 'imprimir_estudiantes_por_curso' curso.pk %}">Descargar con fechas actuales</a></div>
+    {% else %}
+      {% if form.errors %}<div class="campus-message error" role="alert">{{ form.errors }}</div>{% endif %}
+      <p class="campus-message warning">No hay estudiantes activos para imprimir en este curso.</p>
+    {% endif %}
+    <div class="mt-6"><a class="campus-link" href="{% url 'listar_estudiantes' %}?anio={{ curso.anio }}&amp;curso={{ curso.pk }}">Volver al curso</a></div>
+  </div>
+</section>
+{% endblock %}

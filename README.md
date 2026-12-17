@@ -255,3 +255,17 @@ CSV/JSON no incluyen los archivos. No uses `docker compose down -v` para
 actualizar, porque elimina los volúmenes. El control de formato y tamaño no
 reemplaza un antivirus; el contenido de los archivos no se interpreta ni se
 previsualiza en la aplicación.
+
+## Fecha de matrícula al imprimir un curso
+
+Desde **Estudiantes** o **Cursos y niveles**, selecciona el curso y pulsa
+**PDF del curso**. Puedes elegir una fecha y confirmar **Guardar fecha y
+descargar PDF**: la fecha reemplaza la de todos los estudiantes activos incluidos
+en esa impresión y queda visible en sus fichas del año seleccionado. Las fechas
+de otros años se conservan, y los estudiantes retirados o las matrículas eliminadas
+no se modifican. Una matrícula de 2027 puede tener fecha de diciembre de 2026.
+
+Cambiar la fecha requiere permisos de impresión y edición sobre el curso y los
+estudiantes incluidos. **Descargar con fechas actuales** permite imprimir sin
+cambiar registros. Si falla la generación del PDF, se revierte el cambio de fecha.
+La operación queda en Registro de actividad con el usuario, curso/año y cantidad.

@@ -48,7 +48,7 @@
       {% if curso_seleccionado %}
         {% permiso_curso user curso_seleccionado 'print' as puede_imprimir_curso %}
         {% if puede_imprimir_curso %}
-        <a class="campus-btn primary" href="{% url 'imprimir_estudiantes_por_curso' curso_seleccionado.pk %}">
+        <a class="campus-btn primary" href="{% url 'imprimir_estudiantes_por_curso' curso_seleccionado.pk %}?preparar=1">
           {% include 'app/components/icon.html' with name='download' %}PDF del curso
         </a>
         {% endif %}

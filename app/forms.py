@@ -235,3 +235,11 @@ class DocumentoEstudianteForm(forms.ModelForm):
             if not archivo.closed:
                 archivo.seek(0)
         return archivo
+
+
+class FechaMatriculaPdfForm(forms.Form):
+    fecha_matricula = forms.DateField(
+        label='Fecha de matrícula para el curso',
+        input_formats=['%Y-%m-%d'],
+        widget=forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date', 'class': 'w-full border border-slate-300', 'aria-describedby': 'fecha-ayuda'}),
+    )

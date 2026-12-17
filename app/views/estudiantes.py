@@ -959,6 +959,11 @@ def buscar_estudiantes_por_rut(request):
             continue  # misma persona por dos formatos (duplicados legados)
         vistos.add(clave)
         curso_texto, curso_obj, tiene = _curso_en_anio(e, anio_usado)
+        fecha_matricula = (
+            MatriculaAnual.objects.filter(estudiante=e, anio=anio_usado)
+            .filter(filtro_q_por_niveles_permitidos(request.user, 'curso__nivel'))
+            .values_list('fecha_matricula', flat=True).first()
+        ) or e.fecha_matricula
 
         data.append({
             'id': e.id,
@@ -1019,7 +1024,7 @@ def buscar_estudiantes_por_rut(request):
             'tipo_transporte': e.tipo_transporte,
             'opta_religion': e.opta_religion,
             'acepta_fotografias': e.acepta_fotografias,
-            'fecha_matricula': e.fecha_matricula.strftime('%Y-%m-%d') if e.fecha_matricula else None,
+            'fecha_matricula': fecha_matricula.strftime('%Y-%m-%d') if fecha_matricula else None,
         })
 
     request.audit_objeto = ', '.join(f"Estudiante #{e['id']}" for e in data) or 'Sin coincidencias'
