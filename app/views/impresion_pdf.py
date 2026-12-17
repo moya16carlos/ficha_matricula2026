@@ -3,6 +3,7 @@ from ._common import *  # noqa: F401,F403
 from io import BytesIO
 from xml.sax.saxutils import escape
 from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.pdfgen import canvas  # noqa: F401 (paridad con el monolito)
@@ -11,6 +12,11 @@ from reportlab.platypus import (
     Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle,
 )
 from PIL import Image as PILImage
+
+TEXTO_REGLAMENTO_INTERNO = (
+    "Tomo consciencia de la entrega del reglamento interno mediante codigo QR y me comprometo "
+    "a respetar las normas y reglas mencionadas sobre los deberes y derechos  de los apoderados."
+)
 
 # El logo original y las firmas subidas pueden ser fotos enormes (el logo es
 # 5906x5906): incrustarlas a resolución completa infla cada PDF a ~1.4MB y lo
@@ -354,8 +360,14 @@ def imprimir_estudiante(request, rut):
         ('RIGHTPADDING', (0, 0), (-1, -1), 0),
     ]))
 
-    elements.append(Spacer(1, 24))
-    elements.append(firmas_tbl)
+    elements.append(KeepTogether([
+        Paragraph(TEXTO_REGLAMENTO_INTERNO, ParagraphStyle(
+            'reglamento', parent=p_normal, fontName='Helvetica-Bold',
+            leading=11, alignment=TA_CENTER,
+        )),
+        Spacer(1, 24),
+        firmas_tbl,
+    ]))
 
     # Build
     doc.build(elements)
@@ -641,8 +653,14 @@ def imprimir_estudiantes_por_curso(request, curso_id):
             ('RIGHTPADDING', (0, 0), (-1, -1), 0),
         ]))
 
-        elements.append(Spacer(1, 24))
-        elements.append(firmas_tbl)
+        elements.append(KeepTogether([
+            Paragraph(TEXTO_REGLAMENTO_INTERNO, ParagraphStyle(
+                'reglamento', parent=p_normal, fontName='Helvetica-Bold',
+                leading=11, alignment=TA_CENTER,
+            )),
+            Spacer(1, 24),
+            firmas_tbl,
+        ]))
 
         # Salto de página entre estudiantes
         if idx < total:
