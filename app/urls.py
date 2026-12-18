@@ -83,6 +83,7 @@ urlpatterns = [
 
     path('estudiante/<int:estudiante_id>/movimiento/', views.movimiento_estudiante, name='movimiento_estudiante'),
     path('estudiante/<int:estudiante_id>/eliminar-matricula/', views.eliminar_estudiante_anio, name='eliminar_estudiante_anio'),
+    path('matricula/<int:matricula_id>/observacion/', views.observacion_administrativa, name='observacion_administrativa'),
     path('config/actividad/', views.registro_actividad, name='registro_actividad'),
 
     # Documentos

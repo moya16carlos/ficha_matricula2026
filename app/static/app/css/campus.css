@@ -70,3 +70,7 @@
   .campus-document-card { display: grid; grid-template-columns: 44px minmax(0, 1fr); padding: 14px; }
   .campus-document-download { grid-column: 2; }
 }
+.campus-document-camera-actions { margin-top: 12px; }
+.campus-document-camera-preview { margin-bottom: 18px; padding: 14px; border: 1px solid var(--campus-line); border-radius: 12px; background: var(--campus-soft); }
+.campus-document-camera-preview img { display: block; width: 100%; max-height: 360px; object-fit: contain; border-radius: 8px; background: white; }
+.campus-document-camera-preview .campus-document-help { margin: 12px 0; overflow-wrap: anywhere; }

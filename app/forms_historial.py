@@ -50,3 +50,10 @@ class ActividadFiltroForm(forms.Form):
         if data.get('desde') and data.get('hasta') and data['desde'] > data['hasta']:
             raise forms.ValidationError('La fecha inicial no puede ser posterior a la final.')
         return data
+
+
+class ObservacionAdministrativaForm(forms.Form):
+    texto = forms.CharField(
+        label='Observación administrativa', max_length=2000,
+        widget=forms.Textarea(attrs={'rows':5, 'class':'w-full border border-slate-300 rounded-lg px-3 py-2'}),
+    )

@@ -294,5 +294,45 @@
   document.querySelector('[data-campus-normalize-user]')?.addEventListener('submit',event=>{
     const rut=event.target.elements.namedItem('run');rut.value=rut.value.replace(/[^0-9kK]/g,'').toUpperCase();
   });
+  // Fotografía de documentos: solo la selección activa se envía como archivo.
+  document.querySelectorAll('[data-document-camera-form]').forEach(form => {
+    const file = form.querySelector('[name="archivo"]');
+    const camera = form.querySelector('[data-document-camera-input]');
+    const button = form.querySelector('[data-document-camera-button]');
+    const preview = form.querySelector('[data-document-camera-preview]');
+    const image = form.querySelector('[data-document-camera-image]');
+    const status = form.querySelector('[data-document-camera-status]');
+    const clear = form.querySelector('[data-document-camera-clear]');
+    const name = file.name, required = file.required;
+    let photoUrl;
+    function clearPhoto() {
+      if (photoUrl) URL.revokeObjectURL(photoUrl);
+      photoUrl = undefined;
+      camera.value = '';
+      camera.removeAttribute('name');
+      file.name = name;
+      file.required = required;
+      preview.hidden = true;
+      image.removeAttribute('src');
+      status.textContent = '';
+    }
+    button.addEventListener('click', () => camera.click());
+    camera.addEventListener('change', () => {
+      const photo = camera.files[0];
+      if (!photo) { if (camera.name) clearPhoto(); return; }
+      if (photoUrl) URL.revokeObjectURL(photoUrl);
+      file.value = '';
+      file.removeAttribute('name');
+      file.required = false;
+      camera.name = name;
+      photoUrl = URL.createObjectURL(photo);
+      image.src = photoUrl;
+      preview.hidden = false;
+      status.textContent = 'Foto preparada: ' + photo.name + '. Escribe un nombre y pulsa Guardar documento.';
+    });
+    file.addEventListener('change', () => { if (file.files.length) clearPhoto(); });
+    clear.addEventListener('click', () => { clearPhoto(); button.focus(); });
+    button.hidden = false;
+  });
   document.body.classList.add('campus-enhanced');
 })();

@@ -5,6 +5,7 @@ import logging
 from django.db import DatabaseError
 
 from app.models import RegistroActividad, Usuarios
+from app.administracion_matricula import solicitud_actual
 
 ACCIONES = {
     'login': 'Inicio de sesión', 'logout': 'Cierre de sesión',
@@ -12,6 +13,7 @@ ACCIONES = {
     'registro_alumno': 'Matrícula pública', 'registro_apoderado': 'Registro de apoderado',
     'cambiar_rut_estudiante': 'Cambiar RUT', 'asignar_curso_en_anio': 'Cambiar curso',
     'movimiento_estudiante': 'Movimiento escolar',
+    'observacion_administrativa': 'Agregar observación administrativa',
     'eliminar_estudiante_anio': 'Eliminar matrícula del año',
     'clave_inicial': 'Elección de clave inicial',
     'crear_usuario': 'Crear usuario', 'editar_usuario': 'Editar usuario',
@@ -31,7 +33,7 @@ ACCIONES = {
 LECTURAS = {'buscar_estudiante', 'buscar_estudiantes_por_rut', 'detalles_estudiante', 'descargar_documento', 'imprimir_estudiante',
             'imprimir_estudiantes_por_curso', 'export_datos', 'export_estudiantes_por_anio', 'logout'}
 # Solo nombres conocidos: nunca se guardan valores, archivos, URLs completas ni claves enviadas arbitrariamente.
-CAMPOS = {'fecha_matricula', 'nombre_completo', 'curso', 'curso_id', 'estado', 'anio', 'anio_filtro',
+CAMPOS = {'texto', 'fecha_matricula', 'nombre_completo', 'curso', 'curso_id', 'estado', 'anio', 'anio_filtro',
           'domicilio', 'comuna', 'telefono_apoderado', 'email_apoderado', 'nombre_madre',
           'nombre_padre', 'nombre_apoderado', 'nombre_apoderado_suplente',
           'rol', 'nombre', 'apellido', 'email', 'can_view', 'can_add', 'can_edit', 'can_print'}
@@ -63,7 +65,11 @@ class RegistroActividadMiddleware:
     def __call__(self, request):
         request.audit_actor = request.user if request.user.is_authenticated else None
         request.audit_nombre = nombre_usuario(request.user) if request.user.is_authenticated else ''
-        response = self.get_response(request)
+        token = solicitud_actual.set(request)
+        try:
+            response = self.get_response(request)
+        finally:
+            solicitud_actual.reset(token)
         match = getattr(request, 'resolver_match', None)
         ruta = match.url_name if match else None
         es_admin = bool(match and match.namespace == 'admin' and request.method == 'POST')

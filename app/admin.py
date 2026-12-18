@@ -1,4 +1,5 @@
 from django.contrib import admin
+from .administracion_matricula import CAMPOS_ADMINISTRATIVOS
 from .models import AcademicYear, Curso, MatriculaAnual, Usuarios
 from .models import Estudiante
 from .models import Apoderado
@@ -70,7 +71,7 @@ class CursoAdmin(admin.ModelAdmin):
 
 @admin.register(MatriculaAnual)
 class MatriculaAnualAdmin(admin.ModelAdmin):
-    readonly_fields = ('eliminada_en', 'eliminada_por_nombre', 'motivo_eliminacion')
+    readonly_fields = ('eliminada_en', 'eliminada_por_nombre', 'motivo_eliminacion') + CAMPOS_ADMINISTRATIVOS
 
     def has_delete_permission(self, request, obj=None):
         return False
@@ -114,3 +115,10 @@ class RegistroActividadAdmin(HistorialSoloLecturaAdmin):
 class MovimientoEstudianteAdmin(HistorialSoloLecturaAdmin):
     list_display = ('estudiante', 'tipo', 'fecha', 'curso_descripcion', 'usuario_nombre')
     list_filter = ('tipo',)
+
+
+from .models import ObservacionAdministrativa
+
+@admin.register(ObservacionAdministrativa)
+class ObservacionAdministrativaAdmin(HistorialSoloLecturaAdmin):
+    list_display = ('matricula', 'registrada_en', 'autor_nombre', 'autor_rol')

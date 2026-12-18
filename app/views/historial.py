@@ -5,9 +5,11 @@ from django.http import HttpResponseBadRequest
 from django.urls import reverse
 
 from ._common import *  # noqa: F401,F403
-from app.forms_historial import ActividadFiltroForm, MovimientoForm
+from app.forms_historial import ActividadFiltroForm, MovimientoForm, ObservacionAdministrativaForm
 from app.historial import registrar_movimiento, retiro_pendiente
-from app.models import RegistroActividad
+from app.models import RegistroActividad, ObservacionAdministrativa
+from app.auditoria import nombre_usuario
+from django.views.decorators.http import require_http_methods
 from app.forms import EliminarMatriculaForm
 from app.gestion import eliminar_matricula_anual
 
@@ -87,3 +89,33 @@ def registro_actividad(request):
         'form': form, 'pagina': Paginator(registros, 50).get_page(request.GET.get('page')),
         'filtros': query.urlencode(),
     })
+
+
+@role_required(*PERMITIDOS_TODOS)
+@require_http_methods(['GET', 'POST'])
+@transaction.atomic
+def observacion_administrativa(request, matricula_id):
+    ma = get_object_or_404(MatriculaAnual.objects.select_related('estudiante__curso', 'curso'), pk=matricula_id)
+    estudiante = ma.estudiante
+    if request.method == 'POST':
+        estudiante = Estudiante.objects.select_for_update().select_related('curso').get(pk=ma.estudiante_id)
+        ma = get_object_or_404(MatriculaAnual.objects.select_for_update().select_related('curso'), pk=matricula_id)
+        if ma.estudiante_id != estudiante.pk:
+            raise PermissionDenied('La matrícula cambió de estudiante. Recarga la ficha antes de agregar la observación.')
+    for accion in ('view', 'edit'):
+        _require_curso_perm(request.user, accion, estudiante.curso)
+        _require_curso_perm(request.user, accion, ma.curso)
+    if ma.eliminada_en:
+        raise PermissionDenied('La matrícula eliminada se conserva solo para consulta.')
+    form = ObservacionAdministrativaForm(request.POST if request.method == 'POST' else None)
+    if request.method == 'POST' and form.is_valid():
+        nota = ObservacionAdministrativa.objects.create(
+            matricula=ma, texto=form.cleaned_data['texto'],
+            autor_nombre=nombre_usuario(request.user), autor_rol=request.user.get_rol_display(),
+        )
+        request.audit_objeto = f'Observación #{nota.pk} · Estudiante #{estudiante.pk} · {ma.anio}'
+        messages.success(request, 'Observación administrativa guardada.')
+        return redirect(f"{reverse('detalles_estudiante', args=[estudiante.pk])}?anio={ma.anio}#historial-escolar")
+    return render(request, 'app/observacion_administrativa.html', {
+        'form':form, 'estudiante':estudiante, 'ma':ma, 'anio_view':ma.anio,
+    }, status=400 if request.method == 'POST' else 200)

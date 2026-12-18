@@ -92,4 +92,4 @@ from .datos import (
     importar_sql_dump,
 )
 
-from .historial import movimiento_estudiante, registro_actividad, eliminar_estudiante_anio
+from .historial import observacion_administrativa, movimiento_estudiante, registro_actividad, eliminar_estudiante_anio

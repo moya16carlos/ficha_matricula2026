@@ -1,6 +1,7 @@
 """Exportación e importación de datos (CSV/JSON/SQL dump)."""
 from ._common import *  # noqa: F401,F403
 import csv
+from app.administracion_matricula import CAMPOS_ADMINISTRATIVOS
 import io
 import tempfile
 import unicodedata
@@ -240,6 +241,10 @@ def _apply_import_fields(obj, row, excluded):
         key = field.attname if field.attname in row else field.name
         if key not in row:
             continue
+        if field.name in CAMPOS_ADMINISTRATIVOS:
+            if row[key] not in ('', None, [], {}):
+                raise ValidationError('Los metadatos administrativos no se modifican mediante importación.')
+            continue
         if field.name in ('eliminada_en', 'eliminada_por_nombre', 'motivo_eliminacion'):
             if row[key] not in ('', None):
                 raise ValidationError('Los metadatos de eliminación no se modifican mediante importación.')
@@ -259,7 +264,7 @@ def _model_field_names(model):
     return [
         f.attname
         for f in model._meta.get_fields()
-        if getattr(f, "concrete", False) and not f.many_to_many and not f.auto_created
+        if getattr(f, "concrete", False) and not f.many_to_many and not f.auto_created and f.name not in CAMPOS_ADMINISTRATIVOS
     ]
 
 

@@ -269,3 +269,50 @@ Cambiar la fecha requiere permisos de impresión y edición sobre el curso y los
 estudiantes incluidos. **Descargar con fechas actuales** permite imprimir sin
 cambiar registros. Si falla la generación del PDF, se revierte el cambio de fecha.
 La operación queda en Registro de actividad con el usuario, curso/año y cantidad.
+
+### Fotografiar un documento desde el celular
+
+En **Ficha → Documentos**, escribe el nombre y pulsa **Tomar fotografía**.
+La captura nativa solicita preferentemente la cámara trasera; el navegador puede
+ofrecer un selector de imágenes según el dispositivo. Revisa la vista previa y
+confirma con **Guardar documento**. **Quitar fotografía** permite descartarla;
+también puedes elegir otro archivo antes de guardar. Nada se sube automáticamente.
+
+Se admiten fotos JPG/PNG de hasta 10 MB con los permisos y almacenamiento privado
+existentes. La selección de cámara utiliza HTML Media Capture; no necesita
+getUserMedia ni dependencias nuevas. No convierte HEIC ni realiza escaneo/OCR.
+
+## Datos administrativos en Historial escolar
+
+La ficha muestra los datos de la matrícula del año consultado: **Matriculado por**
+(nombre y rol conservados), **Fecha de matrícula**, **Registrada en el sistema**,
+**Origen del registro** y **Última modificación** con responsable, momento y campos
+que cambiaron. El origen distingue matrícula manual, registro de apoderado,
+importación, copia de matrícula/ficha y reincorporación. Cuando registra un
+apoderado se identifica como tal, sin atribuirle un rol de funcionario.
+
+La migración **0037_historial_administrativo** deja vacíos los metadatos originales
+de las matrículas ya existentes; la interfaz indica **No registrado**. No intenta
+reconstruirlos desde el responsable actual ni desde la fecha elegida de matrícula.
+Las altas posteriores conservan su instante de registro, y los cambios de datos
+no reemplazan su responsable, rol ni origen originales. Cambiar roles o eliminar
+cuentas tampoco borra los nombres guardados. Los cambios realizados fuera de una
+solicitud pueden conservar su momento sin atribuirse a un funcionario desconocido.
+
+En **Observaciones administrativas → Agregar observación**, quienes tienen
+permiso de consulta y edición sobre el curso anual y el curso actual pueden
+agregar hasta 2.000 caracteres. La nota conserva autor, rol y fecha y queda para
+consulta; no hay edición ni eliminación de notas. Las matrículas eliminadas solo
+se consultan. Las observaciones pertenecen a su matrícula anual y no se copian
+cuando se clona otro año.
+
+La última modificación identifica campos efectivamente guardados, sin almacenar
+sus valores personales en los logs. Una operación que falla revierte también los
+metadatos; guardar los mismos datos no cambia la fecha de modificación. Adjuntar
+un documento o una nota tiene su propio registro y no se presenta como edición
+de los campos anuales.
+
+CSV/JSON no puede imponer estos metadatos protegidos y sus exportaciones ordinarias
+no incluyen las notas ni la procedencia administrativa. Para conservar o restaurar
+el historial completo se requiere el respaldo SQL de la base de datos; una
+restauración SQL no reconstruye datos históricos que no estuvieran registrados.

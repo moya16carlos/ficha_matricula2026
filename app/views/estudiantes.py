@@ -1209,6 +1209,8 @@ def detalles_estudiante(request, estudiante_id):
         'puede_retirar': puede_movimiento and not (ma and ma.eliminada_en) and actual.estado == 'Activo' and anio_view == ultimo_anio,
         'puede_reincorporar': puede_movimiento and not (ma and ma.eliminada_en) and pendiente is not None,
         'matriculas_eliminadas': eliminadas,
+        'observaciones_administrativas': ma.observaciones_administrativas.all() if ma else [],
+        'puede_observar': bool(ma and not ma.eliminada_en and puede_movimiento),
     }
     return render(request, 'app/detalles_estudiante.html', ctx, status=status)
 

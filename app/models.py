@@ -2,6 +2,7 @@
 import re
 
 from .storage import DocumentoStorage, ruta_documento
+from .administracion_matricula import ORIGENES_REGISTRO, preparar_administracion
 
 from django.conf import settings
 from django.db import models, transaction
@@ -420,6 +421,14 @@ class MatriculaAnual(models.Model):
     eliminada_en = models.DateTimeField(null=True, blank=True, editable=False, db_index=True)
     eliminada_por_nombre = models.CharField(max_length=150, blank=True, editable=False)
     motivo_eliminacion = models.CharField(max_length=500, blank=True, editable=False)
+    registrada_en = models.DateTimeField(null=True, blank=True, editable=False)
+    matriculado_por_nombre = models.CharField(max_length=150, blank=True, default='', editable=False)
+    matriculado_por_rol = models.CharField(max_length=30, blank=True, default='', editable=False)
+    origen_registro = models.CharField(max_length=20, choices=ORIGENES_REGISTRO, blank=True, default='', editable=False)
+    modificada_en = models.DateTimeField(null=True, blank=True, editable=False)
+    modificada_por_nombre = models.CharField(max_length=150, blank=True, default='', editable=False)
+    modificada_por_rol = models.CharField(max_length=30, blank=True, default='', editable=False)
+    campos_modificados = models.JSONField(default=list, blank=True, editable=False)
 
     # “congelamos”/copiamos datos del estudiante para ese año
     # (los campos coinciden con tu Estudiante para permitir seed/clone)
@@ -510,10 +519,25 @@ class MatriculaAnual(models.Model):
             raise ValidationError({'curso': 'El curso debe pertenecer al año de la matrícula.'})
 
     def save(self, *args, **kwargs):
+        if kwargs.get('update_fields') is not None and not kwargs['update_fields']:
+            return
         with transaction.atomic():
             validar_estado_escolar(self, bloquear=True)
             self.clean()
+            anterior = type(self).objects.select_for_update().filter(pk=self.pk).values().first() if self.pk else None
+            campos = preparar_administracion(self, anterior, kwargs.get('update_fields'))
+            if campos is not None:
+                kwargs['update_fields'] = campos
             return super().save(*args, **kwargs)
+
+    @property
+    def campos_modificados_etiquetas(self):
+        etiquetas = {'anio': 'Año académico', 'estudiante': 'Estudiante', 'fecha_matricula': 'Fecha de matrícula', 'nombre_snapshot': 'Nombre del estudiante',
+                     'eliminada_en': 'Eliminación de matrícula', 'eliminada_por_nombre': 'Responsable de eliminación',
+                     'motivo_eliminacion': 'Motivo de eliminación'}
+        nombres = {campo.name: str(campo.verbose_name).capitalize() for campo in self._meta.fields}
+        return [etiquetas.get(campo, nombres.get(campo, campo.replace('_', ' ').capitalize()))
+                for campo in self.campos_modificados]
 
     class Meta:
         verbose_name = "Matrícula anual"
@@ -589,3 +613,17 @@ class RegistroActividad(models.Model):
 
     class Meta:
         ordering = ['-registrado_en', '-id']
+
+
+class ObservacionAdministrativa(models.Model):
+    matricula = models.ForeignKey(MatriculaAnual, on_delete=models.PROTECT, related_name='observaciones_administrativas')
+    texto = models.TextField(max_length=2000)
+    autor_nombre = models.CharField(max_length=150)
+    autor_rol = models.CharField(max_length=30)
+    registrada_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-registrada_en', '-pk']
+
+    def __str__(self):
+        return f'Observación de matrícula #{self.matricula_id}'

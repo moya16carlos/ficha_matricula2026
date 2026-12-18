@@ -1,5 +1,23 @@
 <div id="historial-escolar" class="campus-detail-panel" data-campus-panel="historial">
-  <div class="campus-card-head"><div><h2>Historial escolar</h2><p class="text-sm text-slate-600">Retiros, reincorporaciones y eliminaciones anuales, con sus antecedentes originales.</p></div></div>
+  <div class="campus-card-head"><div><h2>Historial escolar</h2><p class="text-sm text-slate-600">Datos administrativos, observaciones y movimientos escolares, con sus antecedentes originales.</p></div></div>
+  <article class="campus-card campus-card-pad mb-5" aria-labelledby="administracion-titulo">
+    <h3 id="administracion-titulo" class="font-semibold mb-4">Datos administrativos · {{ anio_view }}</h3>
+    <dl class="grid md:grid-cols-2 gap-4 text-sm">
+      <div><dt class="text-slate-500">Matriculado por</dt><dd>{% if ma.matriculado_por_nombre %}{{ ma.matriculado_por_nombre }} · {{ ma.matriculado_por_rol }}{% else %}No registrado{% endif %}</dd></div>
+      <div><dt class="text-slate-500">Fecha de matrícula</dt><dd>{{ ma.fecha_matricula|date:'d/m/Y'|default:'No registrado' }}</dd></div>
+      <div><dt class="text-slate-500">Registrada en el sistema</dt><dd>{{ ma.registrada_en|date:'d/m/Y H:i'|default:'No registrado' }}</dd></div>
+      <div><dt class="text-slate-500">Origen del registro</dt><dd>{{ ma.get_origen_registro_display|default:'No registrado' }}</dd></div>
+      <div><dt class="text-slate-500">Última modificación de los datos</dt><dd>{% if ma.modificada_en %}{{ ma.modificada_en|date:'d/m/Y H:i' }}<br>{{ ma.modificada_por_nombre|default:'No registrado' }}{% if ma.modificada_por_rol %} · {{ ma.modificada_por_rol }}{% endif %}{% elif ma.registrada_en %}Sin cambios posteriores al registro.{% else %}No registrado{% endif %}</dd></div>
+      <div><dt class="text-slate-500">Campos modificados</dt><dd>{% if ma.campos_modificados %}{{ ma.campos_modificados_etiquetas|join:', ' }}{% else %}—{% endif %}</dd></div>
+    </dl>
+    <p class="text-sm text-slate-600 mt-4">La fecha de matrícula puede cambiar. El responsable y la fecha original de registro se conservan; los datos antiguos que no constan se muestran como «No registrado».</p>
+  </article>
+  <section class="campus-card campus-card-pad mb-5" aria-labelledby="observaciones-titulo">
+    <header class="campus-card-head mb-4"><h3 id="observaciones-titulo" class="font-semibold">Observaciones administrativas</h3>{% if puede_observar %}<a class="campus-btn" href="{% url 'observacion_administrativa' ma.pk %}">Agregar observación</a>{% endif %}</header>
+    {% for nota in observaciones_administrativas %}
+    <article class="border-t border-slate-200 py-4"><p class="text-sm whitespace-pre-wrap">{{ nota.texto }}</p><p class="text-sm text-slate-500 mt-2">{{ nota.autor_nombre }} · {{ nota.autor_rol }} · {{ nota.registrada_en|date:'d/m/Y H:i' }}</p></article>
+    {% empty %}<p class="text-sm text-slate-600">Todavía no hay observaciones para este año.</p>{% endfor %}
+  </section>
   <div class="flex flex-wrap gap-3 mb-5">
     {% if puede_retirar %}<a class="campus-btn" href="{% url 'movimiento_estudiante' estudiante.pk %}?tipo=RETIRO&amp;anio={{ anio_view }}">Registrar retiro</a>{% endif %}
     {% if puede_reincorporar %}<a class="campus-btn primary" href="{% url 'movimiento_estudiante' estudiante.pk %}?tipo=REINCORPORACION&amp;anio={{ anio_view }}">Reincorporar estudiante</a>{% endif %}

@@ -343,13 +343,25 @@
             <h3 class="text-base font-semibold text-slate-700 mb-3">Documentos del estudiante</h3>
             <p class="campus-document-help">Guarda fichas médicas, certificados y otros antecedentes. Se conservan entre años escolares.</p>
             {% if puede_subir_documentos %}
-            <form method="post" enctype="multipart/form-data" action="{% url 'detalles_estudiante' estudiante.id %}{% if anio_view %}?anio={{ anio_view }}{% endif %}#documentos" class="campus-document-form">
+            <form method="post" enctype="multipart/form-data" action="{% url 'detalles_estudiante' estudiante.id %}{% if anio_view %}?anio={{ anio_view }}{% endif %}#documentos" class="campus-document-form" data-document-camera-form>
               {% csrf_token %}
               {% if documento_form.errors %}<div role="alert" class="campus-message error">No se guardó el documento. Revisa los campos indicados.</div>{% endif %}
               {{ documento_form.non_field_errors }}
               <div class="campus-document-fields">
                 <div><label for="id_nombre">Nombre del documento</label>{{ documento_form.nombre }}{{ documento_form.nombre.errors }}</div>
-                <div><label for="id_archivo">Archivo</label>{{ documento_form.archivo }}{{ documento_form.archivo.errors }}<p id="documento-formatos" class="campus-document-help">PDF, JPG, PNG, Word (.docx) o Excel (.xlsx). Máximo 10 MB por archivo.</p></div>
+                <div>
+                  <label for="id_archivo">Archivo</label>{{ documento_form.archivo }}{{ documento_form.archivo.errors }}
+                  <div class="campus-document-camera-actions">
+                    <button type="button" class="campus-btn" data-document-camera-button hidden>Tomar fotografía</button>
+                    <input type="file" id="documento-camara" accept="image/jpeg,image/png" capture="environment" data-document-camera-input aria-label="Fotografía del documento" hidden>
+                  </div>
+                  <p id="documento-formatos" class="campus-document-help">PDF, JPG, PNG, Word (.docx) o Excel (.xlsx). Máximo 10 MB por archivo. Puedes tomar una fotografía desde el celular.</p>
+                </div>
+              </div>
+              <div class="campus-document-camera-preview" data-document-camera-preview hidden>
+                <img data-document-camera-image alt="Vista previa de la fotografía del documento">
+                <p class="campus-document-help" role="status" data-document-camera-status></p>
+                <button type="button" class="campus-btn" data-document-camera-clear>Quitar fotografía</button>
               </div>
               <button type="submit" class="campus-primary">Guardar documento</button>
             </form>
